@@ -1,0 +1,16 @@
+Trained 10/100 trees
+Trained 20/100 trees
+Trained 30/100 trees
+Trained 40/100 trees
+Trained 50/100 trees
+Trained 60/100 trees
+Trained 70/100 trees
+Trained 80/100 trees
+Trained 90/100 trees
+Trained 100/100 trees
+Training records: 17964
+Testing records: 4491
+Mode: random sqrt(F) per node
+Trees: 100
+Metrics: {TP=2503.0, TN=1481.0, FP=256.0, FN=251.0, Accuracy=0.8871075484301937, Precision=0.9072127582457412, Recall=0.9088598402323893, F1=0.9080355523308543}
+Learned split counts: {annual_income=19811, credit_history_years=17387, credit_score=19172, current_debt=15808, debt_to_income_ratio=16207, defaults_on_file=891, delinquencies_last_2yrs=4526, derogatory_marks=1902, payment_to_income_ratio=15723, savings_assets=16600}

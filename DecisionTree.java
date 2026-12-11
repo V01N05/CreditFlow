@@ -1,12 +1,131 @@
+import java.io.Serializable;
 import java.util.*;
-public class DecisionTree {
- public record Node(int feature,double threshold,int classification,Node left,Node right){int predict(double[] x){return feature<0?classification:(x[feature]<=threshold?left:right).predict(x);}}
- public record Decision(int feature,double threshold,double gain){}
- private final Random random; private final int maxDepth,minLeaf; private Node root;
- public DecisionTree(Random random,int maxDepth,int minLeaf){this.random=random;this.maxDepth=maxDepth;this.minLeaf=minLeaf;}
- public static double gini(int positives,int n){if(n==0)return 0;double p=(double)positives/n;return 2*p*(1-p);}
- public Decision decisionMaker(List<DataTable.Record> rows){int n=rows.size(),p=rows.stream().mapToInt(DataTable.Record::label).sum();double base=gini(p,n);Decision best=new Decision(-1,0,0);List<Integer> features=new ArrayList<>();for(int j=0;j<DataTable.FEATURES.length;j++)features.add(j);Collections.shuffle(features,random);
- for(int f:features.subList(0,(int)Math.sqrt(features.size()))){List<DataTable.Record> sorted=new ArrayList<>(rows);sorted.sort(Comparator.comparingDouble(r->r.x()[f]));int lp=0;for(int i=1;i<n;i++){lp+=sorted.get(i-1).label();double a=sorted.get(i-1).x()[f],b=sorted.get(i).x()[f];if(i<minLeaf||n-i<minLeaf||a==b)continue;double gain=base-(i*gini(lp,i)+(n-i)*gini(p-lp,n-i))/n;if(gain>best.gain()+1e-12)best=new Decision(f,a+(b-a)/2,gain);}}return best;}
- public Node createTree(List<DataTable.Record> rows,int depth){int p=rows.stream().mapToInt(DataTable.Record::label).sum(),n=rows.size(),majority=p*2>n?1:0;if(depth>=maxDepth||n<2*minLeaf||p==0||p==n)return new Node(-1,0,majority,null,null);Decision d=decisionMaker(rows);if(d.feature()<0)return new Node(-1,0,majority,null,null);List<DataTable.Record> l=new ArrayList<>(),r=new ArrayList<>();for(var row:rows)(row.x()[d.feature()]<=d.threshold()?l:r).add(row);return new Node(d.feature(),d.threshold(),majority,createTree(l,depth+1),createTree(r,depth+1));}
- public void train(List<DataTable.Record> rows){root=createTree(rows,0);}public int predict(double[] x){return root.predict(x);}
+
+public class DecisionTree implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private DecisionNode root;
+    private final int max_depth;
+    private final Random random;
+    private final boolean all_features;
+
+    public DecisionTree(Random random, int max_depth, boolean all_features) {
+        this.random = random;
+        this.max_depth = max_depth;
+        this.all_features = all_features;
+    }
+
+    public DecisionNode generateTree(DataTable bootstrapped_data_table, int depth) {
+        root = createTree(bootstrapped_data_table, depth);
+        return root;
+    }
+
+    private DecisionNode createTree(DataTable table, int depth) {
+        if (depth >= max_depth) {
+            return new LeafNode(LeafNode.majorityClass(table));
+        }
+        Map.Entry<String, Double> decision = decisionMaker(table, "loan_status");
+        if (decision.getKey() == null) {
+            return new LeafNode(LeafNode.majorityClass(table));
+        }
+        List<DataTable> children = InternalNode.split(table, decision.getKey(), decision.getValue());
+        return new InternalNode(decision.getKey(), decision.getValue(),
+                createTree(children.get(0), depth + 1), createTree(children.get(1), depth + 1));
+    }
+
+    private static double gini(int positives, int total) {
+        if (total == 0) {
+            return 0;
+        }
+        double p = (double) positives / total;
+        return 2 * p * (1 - p);
+    }
+
+    public double calculateGiniImpurity(DataTable table) {
+        int positives = 0;
+        for (Map<String, Object> row : table.getRows()) {
+            positives += (int) DataTable.number(row, "loan_status");
+        }
+        return gini(positives, table.size());
+    }
+
+    /** Sort once per candidate, then scan every distinct midpoint using running class counts. */
+    public Map.Entry<String, Double> decisionMaker(DataTable table, String target_attribute) {
+        double best_gini = calculateGiniImpurity(table);
+        String best_attribute = null;
+        Double best_threshold = null;
+        int total = table.size();
+        if (total < 4 || best_gini == 0) {
+            return new AbstractMap.SimpleImmutableEntry<>(null, null);
+        }
+        List<String> attributes = new ArrayList<>(table.predictiveColumns());
+        if (attributes.isEmpty()) {
+            return new AbstractMap.SimpleImmutableEntry<>(null, null);
+        }
+        if (!all_features) {
+            Collections.shuffle(attributes, random);
+            attributes = new ArrayList<>(attributes.subList(0, Math.max(1, (int) Math.sqrt(attributes.size()))));
+        }
+        attributes.sort(Comparator.comparingInt(table.getColumns()::indexOf));
+        int positives = 0;
+        for (Map<String, Object> row : table.getRows()) {
+            positives += (int) DataTable.number(row, target_attribute);
+        }
+        for (String attribute : attributes) {
+            double[] approved_values = new double[positives];
+            double[] denied_values = new double[total - positives];
+            int approved_index = 0;
+            int denied_index = 0;
+            for (Map<String, Object> row : table.getRows()) {
+                double value = DataTable.number(row, attribute);
+                if (DataTable.number(row, target_attribute) == 1) {
+                    approved_values[approved_index++] = value;
+                } else {
+                    denied_values[denied_index++] = value;
+                }
+            }
+            Arrays.sort(approved_values);
+            Arrays.sort(denied_values);
+            int left_positives = 0;
+            int left_negatives = 0;
+            while (left_positives + left_negatives < total) {
+                double next_approved = left_positives < approved_values.length
+                        ? approved_values[left_positives] : Double.POSITIVE_INFINITY;
+                double next_denied = left_negatives < denied_values.length
+                        ? denied_values[left_negatives] : Double.POSITIVE_INFINITY;
+                double a = Math.min(next_approved, next_denied);
+                while (left_positives < approved_values.length && approved_values[left_positives] == a) {
+                    left_positives++;
+                }
+                while (left_negatives < denied_values.length && denied_values[left_negatives] == a) {
+                    left_negatives++;
+                }
+                int left_size = left_positives + left_negatives;
+                int right_size = total - left_size;
+                if (left_size < 2 || right_size < 2) {
+                    continue;
+                }
+                double b = Math.min(
+                        left_positives < approved_values.length ? approved_values[left_positives] : Double.POSITIVE_INFINITY,
+                        left_negatives < denied_values.length ? denied_values[left_negatives] : Double.POSITIVE_INFINITY);
+                double weighted = (left_size * gini(left_positives, left_size)
+                        + right_size * gini(positives - left_positives, right_size)) / total;
+                if (weighted < best_gini - 1e-12) {
+                    best_gini = weighted;
+                    best_attribute = attribute;
+                    best_threshold = a + (b - a) / 2;
+                }
+            }
+        }
+        return new AbstractMap.SimpleImmutableEntry<>(best_attribute, best_threshold);
+    }
+
+    public int getClassification(Map<String, ?> form) {
+        return root.evaluate(form);
+    }
+
+    public void countFeatures(Map<String, Integer> counts) {
+        if (root instanceof InternalNode node) {
+            node.countFeatures(counts);
+        }
+    }
 }

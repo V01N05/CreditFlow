@@ -1,20 +1,35 @@
-PASS: Approved-only median
-PASS: Training missing value
-PASS: Testing missing value
-PASS: Denied value preserved
-PASS: Gini pure
-PASS: Gini balanced
-PASS: Bootstrap size
-PASS: Pure tree approval
-PASS: Pure tree denial
-PASS: Limit monotonic score
-PASS: Nearest approved
-PASS: Higher limit neighbor
-PASS: No higher neighbor
-PASS: Valid input
-PASS: Invalid score rejected
-Training: 17964; testing: 4491
-PASS: Forest size
-PASS: Holdout size
-PASS: Holdout accuracy exceeds majority baseline
-18 tests passed
+PASS 2.0 valid CSV rows and columns
+PASS 2.1 missing CSV
+PASS 2.2 approved-only median and holdout imputation
+PASS 2.3 imputation error
+PASS 2.4 split boundary 649
+PASS 2.4 split boundary 650
+PASS 2.4 split boundary 651
+PASS 2.4 partition boundary
+PASS 2.5 leaf tie
+PASS 2.6 pure Gini
+PASS 2.6 balanced Gini and learned midpoint
+PASS 2.6 minimum size
+PASS Dynamic feature selection chooses strongest candidate
+PASS Bootstrap size and sampling with replacement
+PASS 2.7 votes 49
+PASS 2.7 votes 50
+PASS 2.7 votes 51
+PASS 2.8 valid form and derived ratios
+PASS 2.8 invalid score
+PASS 2.8 missing income
+PASS 2.10 standard credit limit
+PASS 2.10 minimum limit
+PASS 2.10 maximum limit
+PASS 3.7 formula-correct optimal limit (PDF expected 22500 conflicts with formula)
+PASS 2.11 rule boundaries and order
+PASS 2.11 nearest neighbor tie
+PASS 2.12 GUI formatting
+PASS 3.5 invalid submission stops before prediction
+PASS 2.9/3.3/3.4 saved-model workflow routing
+PASS 3.6 approved route produces documented limit
+PASS 3.8 denial route returns comparison and disclaimer
+PASS 3.9 empty reference and no triggered rules
+Regression checks: 32 passed, 0 failed
+NFR-02 headless controller timing (excludes GUI rendering):
+100 valid submissions; 58 approved, 42 denied; maximum 14.871 ms
