@@ -1,0 +1,20 @@
+PASS: Approved-only median
+PASS: Training missing value
+PASS: Testing missing value
+PASS: Denied value preserved
+PASS: Gini pure
+PASS: Gini balanced
+PASS: Bootstrap size
+PASS: Pure tree approval
+PASS: Pure tree denial
+PASS: Limit monotonic score
+PASS: Nearest approved
+PASS: Higher limit neighbor
+PASS: No higher neighbor
+PASS: Valid input
+PASS: Invalid score rejected
+Training: 17964; testing: 4491
+PASS: Forest size
+PASS: Holdout size
+PASS: Holdout accuracy exceeds majority baseline
+18 tests passed

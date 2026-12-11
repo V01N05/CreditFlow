@@ -1,0 +1,2 @@
+Training: 17964; testing: 4491
+TP=2573 TN=1456 FP=295 FN=167 accuracy=0.8971 precision=0.8971 recall=0.9391
