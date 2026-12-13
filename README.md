@@ -13,7 +13,7 @@ Everything runs in a polished Java Swing desktop app.
 Requires a JDK 11 or newer (`javac -version` to check).
 
 ```bash
-git clone -b java-implementation https://github.com/V01N05/CreditFlow.git
+git clone https://github.com/V01N05/CreditFlow.git
 cd CreditFlow
 ./run.sh        # Windows: run.bat   - compiles and opens the app
 ./test.sh       # Windows: test.bat  - compiles and runs the 56 JUnit tests
@@ -53,7 +53,7 @@ You need a **JDK 11 or newer** (17 recommended, free from https://adoptium.net).
 Check with `java -version`. There is nothing else to install.
 
 ```bash
-git clone -b java-implementation https://github.com/V01N05/CreditFlow.git
+git clone https://github.com/V01N05/CreditFlow.git
 cd CreditFlow
 ```
 
@@ -87,7 +87,7 @@ git tag v1.0
 git push origin v1.0
 ```
 
-Once this workflow is on the `main` branch, you can also start it by hand from the **Actions**
+You can also start the workflow by hand from the **Actions**
 tab (**Build downloads → Run workflow**). The zips then appear under that run's **Artifacts**.
 
 ## Project layout
