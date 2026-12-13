@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Check your eligibility{% endblock %}
+
+{% macro field(name, label, type="number", step="any", min=None, max=None, prefix=None, suffix=None, hint=None, placeholder="", optional=False) -%}
+  <div class="field {{ 'has-error' if errors.get(name) }}">
+    <label for="{{ name }}">{{ label }}{% if optional %} <span class="optional">optional</span>{% endif %}</label>
+    <div class="input-wrap {{ 'with-prefix' if prefix }} {{ 'with-suffix' if suffix }}">
+      {% if prefix %}<span class="affix prefix">{{ prefix }}</span>{% endif %}
+      <input id="{{ name }}" name="{{ name }}" type="{{ type }}" inputmode="decimal"
+             step="{{ step }}" {% if min is not none %}min="{{ min }}"{% endif %} {% if max is not none %}max="{{ max }}"{% endif %}
+             value="{{ values.get(name, '') }}" placeholder="{{ placeholder }}" {% if not optional %}required{% endif %}>
+      {% if suffix %}<span class="affix suffix">{{ suffix }}</span>{% endif %}
+    </div>
+    {% if errors.get(name) %}<p class="error-text">{{ errors[name] }}</p>{% elif hint %}<p class="hint">{{ hint }}</p>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro select(name, label, options, hint=None) -%}
+  <div class="field {{ 'has-error' if errors.get(name) }}">
+    <label for="{{ name }}">{{ label }}</label>
+    <div class="input-wrap">
+      <select id="{{ name }}" name="{{ name }}" required>
+        <option value="" disabled {{ 'selected' if not values.get(name) }}>Choose…</option>
+        {% for opt in options %}
+          <option value="{{ opt }}" {{ 'selected' if values.get(name) == opt }}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if errors.get(name) %}<p class="error-text">{{ errors[name] }}</p>{% elif hint %}<p class="hint">{{ hint }}</p>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow">Credit card pre-qualification</span>
+      <h1>Know your odds <span class="grad">before you apply.</span></h1>
+      <p class="lead">Answer a few questions and our 100-tree Random Forest model estimates whether you'd be approved, what limit to expect, and exactly what would improve your chances.</p>
+      <ul class="hero-points">
+        <li><span class="dot">✓</span> No hard inquiry — your credit score is not affected</li>
+        <li><span class="dot">✓</span> Results in under a second</li>
+        <li><span class="dot">✓</span> Personalized, plain-English guidance</li>
+      </ul>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-card"><span class="stat-num">22,455</span><span class="stat-label">historical applications learned from</span></div>
+      <div class="stat-card"><span class="stat-num">100</span><span class="stat-label">decision trees vote on every result</span></div>
+      <div class="stat-card"><span class="stat-num">~2 min</span><span class="stat-label">to complete the form</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="container form-section">
+  {% if banner %}
+  <div class="banner banner-error" role="alert">
+    <strong>Please refill the form.</strong> Some answers need attention — they're highlighted below.
+    <span class="banner-code">({{ banner }})</span>
+  </div>
+  {% endif %}
+
+  <div class="form-layout">
+    <form id="apply-form" class="card form-card" method="post" action="{{ url_for('check') }}" novalidate>
+      <div class="form-head">
+        <div>
+          <h2>Your information</h2>
+          <p class="muted">All fields except interest rate are required.</p>
+        </div>
+        <div class="sample-buttons">
+          <span class="muted small">Try an example:</span>
+          <a class="chip" href="{{ url_for('index', sample='strong') }}">Strong profile</a>
+          <a class="chip" href="{{ url_for('index', sample='risky') }}">Risky profile</a>
+          <a class="chip chip-ghost" href="{{ url_for('reset') }}">Clear</a>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend><span class="step">1</span> About you</legend>
+        <div class="grid grid-3">
+          {{ field("age", "Age", step="1", min=18, max=100, placeholder="34", suffix="yrs") }}
+          {{ select("occupation_status", "Occupation status", categories["occupation_status"]) }}
+          {{ field("years_employed", "Years employed", min=0, max=60, placeholder="5", suffix="yrs") }}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step">2</span> Income &amp; finances</legend>
+        <div class="grid grid-3">
+          {{ field("annual_income", "Annual income", min=1, prefix="$", placeholder="65000", hint="Before taxes") }}
+          {{ field("savings_assets", "Savings &amp; assets"|safe, min=0, prefix="$", placeholder="8000", hint="Cash, savings, investments") }}
+          {{ field("current_debt", "Current debt", min=0, prefix="$", placeholder="12000", hint="Loans and card balances") }}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step">3</span> Credit history</legend>
+        <div class="grid grid-3">
+          {{ field("credit_score", "Credit score", step="1", min=300, max=850, placeholder="700", hint="300 – 850") }}
+          {{ field("credit_history_years", "Length of credit history", min=0, max=80, placeholder="6", suffix="yrs") }}
+          <div class="field {{ 'has-error' if errors.get('defaults_on_file') }}">
+            <label>Any defaults on file?</label>
+            <div class="segmented">
+              <input type="radio" id="def0" name="defaults_on_file" value="0" {{ 'checked' if values.get('defaults_on_file', '0') in ('0', '', None) }}>
+              <label for="def0">No</label>
+              <input type="radio" id="def1" name="defaults_on_file" value="1" {{ 'checked' if values.get('defaults_on_file') == '1' }}>
+              <label for="def1">Yes</label>
+            </div>
+            {% if errors.get('defaults_on_file') %}<p class="error-text">{{ errors['defaults_on_file'] }}</p>{% else %}<p class="hint">Accounts sent to collections or charged off</p>{% endif %}
+          </div>
+          {{ field("delinquencies_last_2yrs", "Late payments (last 2 years)", step="1", min=0, max=50, placeholder="0", hint="30+ days late") }}
+          {{ field("derogatory_marks", "Derogatory marks", step="1", min=0, max=50, placeholder="0", hint="Bankruptcies, liens, judgments") }}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step">4</span> Your request</legend>
+        <div class="grid grid-3">
+          {{ field("loan_amount", "Credit amount requested", min=100, prefix="$", placeholder="5000") }}
+          {{ select("loan_intent", "Primary use", categories["loan_intent"]) }}
+          {{ field("interest_rate", "Expected interest rate (APR)", min=0, max=100, suffix="%", placeholder="Leave blank if unsure", optional=True) }}
+        </div>
+      </fieldset>
+
+      <div class="ratio-strip" id="ratio-strip" aria-live="polite">
+        <div class="ratio"><span class="ratio-label">Debt-to-income</span><span class="ratio-value" id="r-dti">—</span></div>
+        <div class="ratio"><span class="ratio-label">Credit-to-income</span><span class="ratio-value" id="r-lti">—</span></div>
+        <div class="ratio"><span class="ratio-label">Payment-to-income</span><span class="ratio-value" id="r-pti">—</span></div>
+        <p class="hint ratio-note">Calculated automatically from your answers.</p>
+      </div>
+
+      <div class="form-actions">
+        <p class="muted small">🔒 Your answers stay on this server and are only used to produce your estimate.</p>
+        <button class="btn btn-primary btn-lg" type="submit" id="submit-btn">
+          <span class="btn-label">Check my eligibility</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+    </form>
+
+    <aside class="side">
+      <div class="card side-card">
+        <h3>What happens next</h3>
+        <ol class="timeline">
+          <li><strong>We validate your answers</strong><span>and compute your debt and payment ratios.</span></li>
+          <li><strong>100 decision trees vote</strong><span>A majority (51+) means you're likely approved.</span></li>
+          <li><strong>You get a clear next step</strong><span>An estimated credit limit — or a plan to get approved.</span></li>
+        </ol>
+      </div>
+      <div class="card side-card tip">
+        <h3>Tip</h3>
+        <p>Not sure of your score? Most banking apps show a free estimate. A close guess still gives a useful result.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

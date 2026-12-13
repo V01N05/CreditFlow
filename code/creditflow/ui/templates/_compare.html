@@ -1,0 +1,16 @@
+<div class="table-wrap">
+  <table class="compare">
+    <thead>
+      <tr><th>Attribute</th><th>You</th><th>{{ other }}</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.label }}</td>
+        <td class="num">{{ fmt(row.attribute, row.applicant) }}</td>
+        <td class="num">{{ fmt(row.attribute, row.approved) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
