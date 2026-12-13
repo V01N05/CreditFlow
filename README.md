@@ -1,113 +1,101 @@
-# CreditFlow — Credit Card Application Acceptance Predictor
+# CreditFlow – Credit Card Application Acceptance Predictor
 
-**Authors:** Adarsh Patel, Belikto Lamazhapov, Biraj Guragai
+**Team:** Adarsh Patel · Belikto Lamazhapov · Biraj Guragai
 
-CreditFlow is a pre-qualification tool. An applicant fills in a short form and gets:
-
-- a prediction (**Approved** / **Denied**) from a Random Forest of 100 decision trees built from scratch (SR-FR-0, SR-FR-1),
-- if approved: an estimated **credit limit** and tips for raising it (SR-FR-2),
-- if denied: a comparison with the **most similar approved applicant** and personalized **improvement recommendations** (SR-FR-3).
+CreditFlow predicts whether a credit card application will be **Approved** or **Denied**
+using a **Random Forest built from scratch in Java** (no ML libraries). Approved applicants
+get an estimated credit limit and advice on raising it. Denied applicants are compared with
+the most similar approved applicant and get rule-based improvement recommendations.
+Everything runs in a polished Java Swing desktop app.
 
 ## Where to find things (for grading)
 
-| What | Location |
+| What | Directory |
 |---|---|
-| **Classifier (Random Forest, decision tree, nodes)** | [`code/creditflow/model/`](code/creditflow/model/) |
-| **Unit and system test cases** | [`tests/`](tests/) |
-| Unit tests: Test Cases 2.0 – 2.13 | [`tests/test_unit.py`](tests/test_unit.py) |
-| System tests 3.1 – 3.9, NFR-01, NFR-02, web tests | [`tests/test_system.py`](tests/test_system.py) |
-| Full application source | [`code/`](code/) |
-| Dataset | [`data/Credit_Card_Only_2025.csv`](data/Credit_Card_Only_2025.csv) |
-| Trained model (100 trees, gzip JSON) | [`models/creditflow_model.json.gz`](models/creditflow_model.json.gz) |
+| **Classifier** (Decision Tree + Random Forest) | [`code/creditflow/model/`](code/creditflow/model) |
+| All implementation code | [`code/`](code) |
+| **Unit and system test cases** (JUnit 5) | [`tests/`](tests) |
+| Dataset | `data/Credit_Card_Only_2025.csv` |
+| Trained model | `models/creditflow_model.txt.gz` |
 
-## Quick start
+## Requirements
 
-Requires Python 3.10+.
+* **JDK 11 or newer** (developed with JDK 17). There are no other dependencies.
+  The JUnit 5 jars needed by the tests are included in `lib/`.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Run the web app (opens on http://127.0.0.1:5000):
+## Run it
 
 ```bash
-python code/app.py
+./run.sh                 # open the desktop app   (Windows: run.bat)
+./run.sh --train         # retrain the model from the CSV (~6 s)
+./run.sh --evaluate      # print the saved model's validation metrics
+./test.sh                # compile and run all JUnit tests   (Windows: test.bat)
 ```
 
-Run all tests:
+The scripts compile into `build/` on first use. If the model file is missing, the app trains
+it automatically on start-up.
 
-```bash
-python -m pytest
-```
+In the app, click **Strong profile** or **Risky profile** to fill the form with an example,
+then **Check my eligibility**. **How it works** shows the model's accuracy, confusion
+matrix and configuration.
 
-Retrain the model (about 15 seconds):
+## Results
 
-```bash
-python code/train.py
-```
-
-## Architecture (layered, per the System Modeling document)
-
-```
-code/
-├── app.py                      # starts the web server
-├── train.py                    # offline training (SR-FR-0)
-└── creditflow/
-    ├── config.py               # features, hyper-parameters, scales
-    ├── data_layer/             # Database layer
-    │   ├── dataset.py          #   DataSet, DataTable (load, filter, split, impute)
-    │   └── reference.py        #   approved-applicant reference data for comparisons
-    ├── model/                  # Classifier
-    │   ├── nodes.py            #   DecisionNode, InternalNode, LeafNode
-    │   ├── decision_tree.py    #   DecisionTree: createTree(), decisionMaker(), Gini
-    │   ├── random_forest.py    #   RandomForest: bootstrap, voting, validation, save/load
-    │   └── training.py         #   SR-FR-0 pipeline
-    ├── logic/                  # Business logic layer
-    │   ├── user_data.py        #   UserData: validation, derived ratios
-    │   ├── controller.py       #   ApplicationController: SR-FR-1 routing
-    │   ├── credit_limit.py     #   CreditLimitGenerator: SR-FR-2
-    │   └── feedback.py         #   FeedbackGenerator: SR-FR-3
-    └── ui/                     # User interface layer
-        ├── gui.py              #   ApplicationGUI: formatting, error display
-        ├── web.py              #   Flask routes
-        ├── templates/  static/
-```
-
-The UI only calls the `ApplicationController`. It never reads the dataset or the model file directly. Class and method names follow the structural model (for example `DataSet.readFile`, `DecisionTree.decisionMaker`, `RandomForest.countClassifications`, `CreditLimitGenerator.genCreditLimit`, `FeedbackGenerator.selectNearestNeighbor`), so each test maps back to the Testing document.
-
-## Classifier details
-
-Implemented from scratch with NumPy (no scikit-learn), following SR-FR-0:
-
-| Parameter | Value |
+| Metric (4,491 held-out test applications) | Value |
 |---|---|
-| Trees | 100, each on a bootstrap sample of N records drawn with replacement |
-| Split | Gini impurity, midpoint thresholds between consecutive unique values |
-| Features tried per node | ⌊√17⌋ = 4, re-drawn at every node |
-| Max depth / min split / min per child | 20 / 4 / 2 |
-| Ties | Leaf tie → Denied (0); 50/50 vote → Denied (0); equal Gini → earlier feature, then lower threshold |
-| Data split | Stratified 80/20, seed 42 → 17,964 train / 4,491 test |
-| Missing values | Median of **approved** training records (mode for categorical fields) |
+| Accuracy (NFR-01 target ≥ 90%) | **91.85%** (4,125 correct) |
+| Precision | 93.77% |
+| Recall | 92.88% |
+| F1-score | 93.32% |
+| Response time (NFR-02 target ≤ 30 s) | about 10 ms per submission |
 
-### Validation results (4,491 held-out records)
+## Architecture
 
-| Accuracy | Precision | Recall | F1 |
-|---|---|---|---|
-| **92.16%** | 93.99% | 93.17% | 93.58% |
+```
+code/creditflow/
+├── Config.java                 constants: features, hyper-parameters, paths
+├── Main.java                   entry point (GUI / --train / --evaluate)
+├── data/                       DataSet, DataTable, ReferenceData, Neighbor, ImputationErrorException
+├── model/                      ← the classifier
+│   ├── DecisionNode.java       abstract node (+ serialisation)
+│   ├── InternalNode.java       attribute <= threshold → left, else right
+│   ├── LeafNode.java           Approved (1) / Denied (0); ties → Denied
+│   ├── DecisionTree.java       Gini impurity, decisionMaker, createTree
+│   ├── RandomForest.java       bootstrap training, majority vote, validation, save/load
+│   ├── Metrics.java            accuracy, precision, recall, F1, confusion matrix
+│   └── ModelTrainer.java       full SR-FR-0 pipeline
+├── logic/                      UserData (SR-FR-1), CreditLimitGenerator (SR-FR-2),
+│                               FeedbackGenerator (SR-FR-3), ApplicationController
+└── ui/                         ApplicationGUI (formatting + error state) and the Swing screens
+tests/creditflow/
+├── DataLayerTest.java          Test Cases 2.0 – 2.3
+├── ModelTest.java              Test Cases 2.4 – 2.7
+├── LogicTest.java              Test Cases 2.8 – 2.11
+├── GuiTest.java                Test Cases 2.12 – 2.13
+├── SystemTest.java             Test Cases 3.1 – 3.9, NFR-01, NFR-02
+├── TestSupport.java            shared fixtures (real records CUST100000 / CUST100005)
+└── RunAllTests.java            console test runner (JUnit Platform Launcher)
+```
 
-Confusion matrix: TP 2,566 · TN 1,573 · FP 164 · FN 188. NFR-01 (≥ 90%) passes.
+### Random Forest settings (SR-FR-0)
 
-## Implementation notes and decisions
+100 trees · bootstrap sample of N records with replacement per tree · Gini impurity ·
+thresholds at midpoints between consecutive unique values · ⌊√17⌋ = 4 random features
+chosen again at every node · maximum depth 20 · at least 4 records to split and 2 per child ·
+ties at a leaf or in the vote (50 of 100) go to **Denied** · stratified 80/20 split
+(17,964 / 4,491) · missing values filled with the median of **approved** training records ·
+random seed 42.
 
-- **17 features, not 10.** The Requirements document lists 10 features (m = 3). The Testing document (Section 1.2) keeps all 17 attributes (m = 4). We followed the Testing document. With only the 10 features the forest reached 89.4%, below the NFR-01 target. With 17 it reaches 92.2%. The 10 core features come first in the feature order, so the tie-break rule is unchanged. Categorical fields (`occupation_status`, `loan_intent`) are encoded as ordinal codes from a fixed category list.
-- **Derived ratios.** In the dataset, `payment_to_income_ratio` is exactly *(requested amount ÷ 3) ÷ income*. The form asks for the requested amount and computes debt-to-income, credit-to-income and payment-to-income automatically.
-- **Interest rate is optional.** Applicants rarely know it. If left blank, the stored training value is used. Without interest rate the accuracy is unchanged (92.2%).
-- **Test Case 3.7.** The Testing document expects $22,500. The SR-FR-2 formula gives 0.20 × 100,000 × 0.95 + 0.05 × 50,000 = **$21,500**, and the test asserts the formula's value.
-- **SR-FR-2 feedback.** Attributes that lower the limit are flagged with fixed thresholds: credit score below 740, debt-to-income above 20%, payment-to-income above 30%, any default, delinquency or derogatory mark, credit history under 5 years, or savings under 5% of income. The most similar approved applicant with a higher limit is shown for comparison.
-- **Privacy.** The denial comparison shows the neighbor's financial values but not their `customer_id`.
+## Design decisions and notes
 
-## API
-
-`POST /api/predict` takes the form fields as JSON and returns the prediction, votes, and the credit limit or denial report. A request with invalid input gets status 400 with `"message": "refill form"`.
+* **17 features.** The Requirements document lists 10 core features and the Testing document
+  (§1.2) lists 17. We use all 17 (m = 4): with 10 features accuracy was about 89.4%, which is
+  below the NFR-01 target, and with 17 it is 91.9%.
+* **Payment-to-income ratio.** In the dataset this equals (loan amount ÷ 3) ÷ annual income,
+  so the app derives the yearly payment the same way when the applicant does not enter one.
+* **Interest rate is optional.** If it is left blank, the stored training median is used.
+* **Test Case 3.7.** The Testing document expects a limit of $22,500. Applying the SR-FR-2
+  formula gives 0.20 × 100,000 × 1.0 × 0.95 × 1.0 + 0.05 × 50,000 = **$21,500**, so the
+  test checks for $21,500.
+* **Test doubles.** Test Case 2.9 uses small hand-written subclasses instead of a mocking
+  library, so the project has no dependencies beyond JUnit.
