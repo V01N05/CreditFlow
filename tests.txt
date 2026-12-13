@@ -18,6 +18,11 @@ PASS 2.7 votes 51
 PASS 2.8 valid form and derived ratios
 PASS 2.8 invalid score
 PASS 2.8 missing income
+PASS Approved-only categorical mode imputation
+PASS Unknown occupation rejected
+PASS Missing loan intent rejected
+PASS Categorical split learns non-ordinal groups
+PASS Excluded columns cannot split
 PASS 2.10 standard credit limit
 PASS 2.10 minimum limit
 PASS 2.10 maximum limit
@@ -27,9 +32,10 @@ PASS 2.11 nearest neighbor tie
 PASS 2.12 GUI formatting
 PASS 3.5 invalid submission stops before prediction
 PASS 2.9/3.3/3.4 saved-model workflow routing
+PASS Saved model uses exactly the twelve eligible features
 PASS 3.6 approved route produces documented limit
 PASS 3.8 denial route returns comparison and disclaimer
 PASS 3.9 empty reference and no triggered rules
-Regression checks: 32 passed, 0 failed
+Regression checks: 38 passed, 0 failed
 NFR-02 headless controller timing (excludes GUI rendering):
-100 valid submissions; 58 approved, 42 denied; maximum 14.871 ms
+100 valid submissions; 58 approved, 42 denied; maximum 21.683 ms

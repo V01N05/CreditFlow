@@ -2,13 +2,14 @@ import java.io.*;
 import java.util.*;
 
 public class RandomForest implements Serializable {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
     private final List<DecisionTree> trees = new ArrayList<>();
     private final int num_trees = 100;
     private final int random_seed = 42;
     private final boolean all_features;
     private List<String> feature_order;
     private Map<String, Double> medians;
+    private Map<String, String> modes;
     private DataTable approved_cases;
     private Map<String, Double> validation_results;
     private int training_size;
@@ -36,7 +37,22 @@ public class RandomForest implements Serializable {
         medians = new LinkedHashMap<>(training.getApprovedMedians());
         training_size = training.size();
         testing_size = testing.size();
-        approved_cases = training.getApprovedCases();
+        modes = new LinkedHashMap<>(training.getApprovedModes());
+        List<Map<String, Object>> references = new ArrayList<>();
+        for (Map<String, Object> row : training.getApprovedCases().getRows()) {
+            Map<String, Object> reference = new LinkedHashMap<>();
+            for (String key : feature_order) {
+                reference.put(key, row.get(key));
+            }
+            reference.put("customer_id", row.get("customer_id"));
+            reference.put("loan_status", 1);
+            reference.put("debt_to_income_ratio", DataTable.number(row, "current_debt")
+                    / DataTable.number(row, "annual_income"));
+            references.add(reference);
+        }
+        List<String> reference_columns = new ArrayList<>(feature_order);
+        reference_columns.addAll(List.of("customer_id", "loan_status", "debt_to_income_ratio"));
+        approved_cases = new DataTable(references, reference_columns);
         // PHASE 2: post-preprocessing model construction.
         trainForest(training, random);
         // PHASE 3: validation, after all trees have been trained.
@@ -120,7 +136,7 @@ public class RandomForest implements Serializable {
     public String report() {
         return "Training records: " + training_size + "\nTesting records: " + testing_size
                 + "\nMode: " + (all_features ? "all eligible features" : "random sqrt(F) per node")
-                + "\nTrees: " + trees.size() + "\nMetrics: " + validation_results
+                + "\nEligible features: " + feature_order + "\nTrees: " + trees.size() + "\nMetrics: " + validation_results
                 + "\nLearned split counts: " + getFeatureCounts() + "\n";
     }
 }

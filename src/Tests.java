@@ -53,8 +53,10 @@ public class Tests {
         form.put("credit_score", score);
         form.put("debt_to_income_ratio", dti);
         form.put("current_debt", income * dti);
-        form.put("payment_to_income_ratio", 0.008);
-        form.put("required_payment", income * 0.008);
+        form.put("age", 40);
+        form.put("occupation_status", "Employed");
+        form.put("years_employed", 17.2);
+        form.put("loan_intent", "Business");
         form.put("savings_assets", savings);
         form.put("credit_history_years", 5.3);
         form.put("defaults_on_file", defaults);
@@ -149,12 +151,12 @@ public class Tests {
         }
         Map<String, Object> approved = profile(25579, 692, 0.423, 895, 0, 0, 0);
         approved.put("current_debt", 10820.0);
-        approved.put("required_payment", 204.632);
+
         test("2.8 valid form and derived ratios", () -> {
             UserData user = new UserData();
             check(user.validateForm(approved));
             equal(10820.0 / 25579, user.getFeatureValue("debt_to_income_ratio"));
-            equal(0.008, user.getFeatureValue("payment_to_income_ratio"));
+
         });
         test("2.8 invalid score", () -> {
             Map<String, Object> invalid = new HashMap<>(approved);
@@ -166,6 +168,60 @@ public class Tests {
             invalid.remove("annual_income");
             check(!new UserData().validateForm(invalid));
         });
+        test("Approved-only categorical mode imputation", () -> {
+            List<Map<String, Object>> training_rows = new ArrayList<>();
+            for (String category : List.of("Employed", "Employed", "Student")) {
+                training_rows.add(new HashMap<>(Map.of("occupation_status", category, "loan_status", 1)));
+            }
+            for (int i = 0; i < 4; i++) {
+                training_rows.add(new HashMap<>(Map.of("occupation_status", "Student", "loan_status", 0)));
+            }
+            Map<String, Object> missing_training = new HashMap<>();
+            missing_training.put("occupation_status", null);
+            missing_training.put("loan_status", 1);
+            training_rows.add(missing_training);
+            Map<String, Object> missing_test = new HashMap<>();
+            missing_test.put("occupation_status", null);
+            missing_test.put("loan_status", 0);
+            List<String> columns = List.of("occupation_status", "loan_status");
+            DataTable training = new DataTable(training_rows, columns);
+            DataTable testing = new DataTable(List.of(missing_test), columns);
+            training.imputeMissingValues(training, testing);
+            check("Employed".equals(training.getApprovedModes().get("occupation_status")));
+            check("Employed".equals(missing_training.get("occupation_status")));
+            check("Employed".equals(missing_test.get("occupation_status")));
+        });
+        test("Unknown occupation rejected", () -> {
+            Map<String, Object> input = new HashMap<>(approved);
+            input.put("occupation_status", "Unknown");
+            check(!new UserData().validateForm(input));
+        });
+        test("Missing loan intent rejected", () -> {
+            Map<String, Object> input = new HashMap<>(approved);
+            input.remove("loan_intent");
+            check(!new UserData().validateForm(input));
+        });
+        test("Categorical split learns non-ordinal groups", () -> {
+            List<Map<String, Object>> records = new ArrayList<>();
+            for (String category : UserData.categories("occupation_status")) {
+                for (int i = 0; i < 2; i++) {
+                    records.add(Map.of("occupation_status", category, "loan_status",
+                            category.equals("Self-Employed") ? 0 : 1));
+                }
+            }
+            DataTable data = new DataTable(records, List.of("occupation_status", "loan_status"));
+            DecisionTree categorical = new DecisionTree(new Random(42), 20, true);
+            categorical.generateTree(data, 0);
+            for (Map<String, Object> record : records) {
+                equal(DataTable.number(record, "loan_status"), categorical.getClassification(record));
+            }
+        });
+        test("Excluded columns cannot split", () -> {
+            DataTable data = new DataTable(List.of(), List.of("age", "loan_status", "interest_rate",
+                    "loan_amount", "payment_to_income_ratio", "customer_id", "product_type",
+                    "debt_to_income_ratio", "loan_to_income_ratio"));
+            check(data.predictiveColumns().equals(List.of("age")));
+        });
         CreditLimitGenerator limits = new CreditLimitGenerator();
         test("2.10 standard credit limit", () -> equal(2100, limits.genCreditLimit(1, approved)));
         test("2.10 minimum limit", () -> equal(500, limits.genCreditLimit(1, profile(5000, 300, .70, 0, 1, 4, 3))));
@@ -175,11 +231,11 @@ public class Tests {
         FeedbackGenerator feedback = new FeedbackGenerator();
         test("2.11 rule boundaries and order", () -> {
             Map<String, Object> boundary = profile(40000, 669, .36, 1500, 1, 0, 2);
-            boundary.put("payment_to_income_ratio", .31);
+
             List<String> messages = feedback.generateFeedback(boundary, null);
-            equal(5, messages.size());
+            equal(4, messages.size());
             check(messages.get(0).startsWith("Improve your credit score"));
-            check(messages.get(1).contains("payment-to-income"));
+            check(messages.get(1).contains("default"));
         });
         test("2.11 nearest neighbor tie", () -> {
             Map<String, Object> a = new HashMap<>(approved);
@@ -210,13 +266,27 @@ public class Tests {
             check(result.get(0).contains(prediction == 1 ? "Approved" : "Denied"));
             check(result.get(result.size() - 1).equals(FeedbackGenerator.DISCLAIMER));
         });
+        test("Saved model uses exactly the twelve eligible features", () -> {
+            check(forest.getFeatureCounts().keySet().equals(new HashSet<>(UserData.FINANCIAL_FIELDS)));
+            UserData user = new UserData();
+            check(user.validateForm(approved));
+            Map<String, Object> input = new HashMap<>(user.getForm());
+            int original = forest.getPrediction(input);
+            input.put("loan_status", 1 - original);
+            input.put("loan_amount", 9999999);
+            input.put("interest_rate", 999);
+            input.put("payment_to_income_ratio", 999);
+            input.put("loan_to_income_ratio", 999);
+            input.put("debt_to_income_ratio", 999);
+            equal(original, forest.getPrediction(input));
+        });
         test("3.6 approved route produces documented limit", () -> {
             List<String> result = controller.routeToCreditLimit(1, approved);
             check(result.get(1).contains("$2,100.00"));
         });
         test("3.8 denial route returns comparison and disclaimer", () -> {
             Map<String, Object> denied = profile(32015, 570, .035, 253, 0, 0, 2);
-            denied.put("payment_to_income_ratio", .385);
+
             List<String> result = controller.routeToDenialFeedback(0, denied);
             check(result.stream().anyMatch(line -> line.contains("Comparison with Similar Approved Applicant")));
             check(result.contains(FeedbackGenerator.DISCLAIMER));
@@ -238,7 +308,6 @@ public class Tests {
                 break;
             }
             Map<String, Object> input = new HashMap<>(source);
-            input.put("required_payment", DataTable.number(source, "annual_income") * DataTable.number(source, "payment_to_income_ratio"));
             if (!new UserData().validateForm(input)) {
                 continue;
             }

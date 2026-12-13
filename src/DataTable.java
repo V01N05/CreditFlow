@@ -5,6 +5,7 @@ public class DataTable implements Serializable {
     private static final long serialVersionUID = 1L;
     private final List<Map<String, Object>> rows;
     private final List<String> columns;
+    private Map<String, String> approved_modes = new LinkedHashMap<>();
     private Map<String, Double> approved_medians = new LinkedHashMap<>();
 
     public DataTable(List<Map<String, Object>> rows, List<String> columns) {
@@ -73,7 +74,22 @@ public class DataTable implements Serializable {
 
     public DataTable imputeMissingValues(DataTable training_table, DataTable testing_table) {
         Map<String, Double> medians = new LinkedHashMap<>();
+        Map<String, String> modes = new LinkedHashMap<>();
         for (String attribute : training_table.predictiveColumns()) {
+            if (UserData.isCategorical(attribute)) {
+                Map<String, Long> counts = new TreeMap<>();
+                for (Map<String, Object> row : training_table.rows) {
+                    if (number(row, "loan_status") == 1 && UserData.isValidCategory(attribute, row.get(attribute))) {
+                        counts.merge((String) row.get(attribute), 1L, Long::sum);
+                    }
+                }
+                String mode = counts.entrySet().stream()
+                        .max(Comparator.<Map.Entry<String, Long>>comparingLong(Map.Entry::getValue)
+                                .thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
+                        .orElseThrow(() -> new ImputationErrorException(attribute)).getKey();
+                modes.put(attribute, mode);
+                continue;
+            }
             double[] values = training_table.rows.stream()
                     .filter(row -> number(row, "loan_status") == 1)
                     .map(row -> row.get(attribute))
@@ -87,6 +103,11 @@ public class DataTable implements Serializable {
         }
         for (DataTable table : List.of(training_table, testing_table)) {
             for (Map<String, Object> row : table.rows) {
+                for (String attribute : modes.keySet()) {
+                    if (!UserData.isValidCategory(attribute, row.get(attribute))) {
+                        row.put(attribute, modes.get(attribute));
+                    }
+                }
                 for (String attribute : medians.keySet()) {
                     if (!(row.get(attribute) instanceof Number n) || !Double.isFinite(n.doubleValue())) {
                         row.put(attribute, medians.get(attribute));
@@ -94,8 +115,13 @@ public class DataTable implements Serializable {
                 }
             }
             table.approved_medians = new LinkedHashMap<>(medians);
+            table.approved_modes = new LinkedHashMap<>(modes);
         }
         return training_table;
+    }
+
+    public Map<String, String> getApprovedModes() {
+        return Collections.unmodifiableMap(approved_modes);
     }
 
     public List<String> predictiveColumns() {

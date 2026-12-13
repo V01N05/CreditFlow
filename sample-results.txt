@@ -1,0 +1,22 @@
+CUST100000
+Application Result: Approved (1)
+Estimated credit limit: $2,100.00
+Credit limit improvement feedback:
+Consider improving credit score. This factor reduced the estimated limit compared with the reference profile.
+Consider reducing debt to income ratio. This factor reduced the estimated limit compared with the reference profile.
+Consider improving annual income. This factor reduced the estimated limit compared with the reference profile.
+These recommendations are informational and do not guarantee approval. The comparison applicant's approval does not establish that changing any particular attribute will result in approval.
+
+CUST100005
+Application Result: Denied (0)
+Comparison with Similar Approved Applicant (you | reference):
+credit score: 570 | 576
+annual income: $32,015.00 | $33,619.00
+current debt: $1,120.00 | $7,566.00
+debt to income ratio: 3.5% | 22.5%
+Improvement Recommendations:
+Improve your credit score by making payments on time and maintaining responsible credit usage.
+Your credit history contains derogatory marks. Review your credit reports for errors and address outstanding negative credit obligations where possible.
+Your reported savings are less than 5% of your annual income. Consider building savings to improve your financial stability.
+These recommendations are informational and do not guarantee approval. The comparison applicant's approval does not establish that changing any particular attribute will result in approval.
+

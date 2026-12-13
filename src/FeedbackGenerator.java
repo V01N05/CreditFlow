@@ -5,7 +5,7 @@ public class FeedbackGenerator {
             + "The comparison applicant's approval does not establish that changing any particular attribute will result in approval.";
     private static final Map<String, Double> SCALES = Map.of(
             "credit_score", 100.0, "annual_income", 50000.0, "current_debt", 20000.0,
-            "debt_to_income_ratio", 0.20, "payment_to_income_ratio", 0.20, "savings_assets", 5000.0,
+            "age", 20.0, "years_employed", 10.0, "savings_assets", 5000.0,
             "credit_history_years", 10.0, "defaults_on_file", 1.0,
             "delinquencies_last_2yrs", 3.0, "derogatory_marks", 2.0);
     private final CreditLimitGenerator limits = new CreditLimitGenerator();
@@ -13,10 +13,14 @@ public class FeedbackGenerator {
     public double checkSimilarity(Map<String, ?> case_record, Map<String, ?> form) {
         double distance = 0;
         for (String attribute : UserData.FINANCIAL_FIELDS) {
-            distance += Math.min(1, Math.abs(DataTable.number(form, attribute)
-                    - DataTable.number(case_record, attribute)) / SCALES.get(attribute));
+            if (UserData.isCategorical(attribute)) {
+                distance += Objects.equals(form.get(attribute), case_record.get(attribute)) ? 0 : 1;
+            } else {
+                distance += Math.min(1, Math.abs(DataTable.number(form, attribute)
+                        - DataTable.number(case_record, attribute)) / SCALES.get(attribute));
+            }
         }
-        return distance / SCALES.size();
+        return distance / UserData.FINANCIAL_FIELDS.size();
     }
 
     public Map<String, Object> selectNearestNeighbor(List<Map<String, Object>> candidates, Map<String, ?> form) {
@@ -51,9 +55,6 @@ public class FeedbackGenerator {
         }
         if (DataTable.number(form, "debt_to_income_ratio") > 0.36) {
             feedback.add("Your debt-to-income ratio exceeds 36%. Consider reducing your outstanding debt relative to your income.");
-        }
-        if (DataTable.number(form, "payment_to_income_ratio") > 0.30) {
-            feedback.add("Your payment-to-income ratio exceeds 30%. Consider reducing recurring debt payments relative to your income.");
         }
         if (DataTable.number(form, "defaults_on_file") == 1) {
             feedback.add("Your credit history contains a recorded default. Resolve any outstanding defaulted obligations where possible and maintain consistent payment behavior.");

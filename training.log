@@ -11,6 +11,7 @@ Trained 100/100 trees
 Training records: 17964
 Testing records: 4491
 Mode: random sqrt(F) per node
+Eligible features: [age, occupation_status, years_employed, annual_income, credit_score, credit_history_years, savings_assets, current_debt, defaults_on_file, delinquencies_last_2yrs, derogatory_marks, loan_intent]
 Trees: 100
-Metrics: {TP=2503.0, TN=1481.0, FP=256.0, FN=251.0, Accuracy=0.8871075484301937, Precision=0.9072127582457412, Recall=0.9088598402323893, F1=0.9080355523308543}
-Learned split counts: {annual_income=19811, credit_history_years=17387, credit_score=19172, current_debt=15808, debt_to_income_ratio=16207, defaults_on_file=891, delinquencies_last_2yrs=4526, derogatory_marks=1902, payment_to_income_ratio=15723, savings_assets=16600}
+Metrics: {TP=2484.0, TN=1453.0, FP=284.0, FN=270.0, Accuracy=0.8766421732353596, Precision=0.8973988439306358, Recall=0.9019607843137255, F1=0.8996740311481347}
+Learned split counts: {age=17708, annual_income=23823, credit_history_years=18867, credit_score=21462, current_debt=21853, defaults_on_file=1056, delinquencies_last_2yrs=5369, derogatory_marks=1945, loan_intent=11170, occupation_status=5895, savings_assets=18488, years_employed=19248}

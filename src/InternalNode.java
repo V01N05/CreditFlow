@@ -18,9 +18,21 @@ public class InternalNode extends DecisionNode {
         List<Map<String, Object>> left = new ArrayList<>();
         List<Map<String, Object>> right = new ArrayList<>();
         for (Map<String, Object> row : table.getRows()) {
-            (DataTable.number(row, attribute) <= threshold ? left : right).add(row);
+            (goesLeft(row, attribute, threshold) ? left : right).add(row);
         }
         return List.of(new DataTable(left, table.getColumns()), new DataTable(right, table.getColumns()));
+    }
+
+    // Categorical splits store a membership bitmask, not an ordinal threshold.
+    private static boolean goesLeft(Map<String, ?> row, String attribute, double threshold) {
+        if (UserData.isCategorical(attribute)) {
+            int index = UserData.categories(attribute).indexOf(row.get(attribute));
+            if (index < 0) {
+                throw new IllegalArgumentException("Unknown category: " + attribute);
+            }
+            return (((int) threshold) & (1 << index)) != 0;
+        }
+        return DataTable.number(row, attribute) <= threshold;
     }
 
     public void countFeatures(Map<String, Integer> counts) {
@@ -40,6 +52,6 @@ public class InternalNode extends DecisionNode {
 
     @Override
     public int evaluate(Map<String, ?> form) {
-        return (DataTable.number(form, split_attribute) <= split_threshold ? left_child : right_child).evaluate(form);
+        return (goesLeft(form, split_attribute, split_threshold) ? left_child : right_child).evaluate(form);
     }
 }

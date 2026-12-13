@@ -1,89 +1,90 @@
-# CreditFlow — Credit Card Application Acceptance Predictor
+# CreditFlow — 12-feature rebuild
 
-Java 17+ | Swing | Random Forest implemented from scratch | Educational demonstration only
+Educational Java 17 credit-card eligibility predictor based on the CreditFlow requirements, system modeling and testing documents, revised to use the twelve requested CSV inputs. Not validated for actual lending or underwriting.
 
-## Run
+## Build and run
 
-Open a terminal at the extracted CreditFlow folder. A trained model and the actual validation report are included.
+From the extracted CreditFlow directory, using JDK 17 or newer:
 
-```sh
+```powershell
 javac --release 17 -d out src/*.java
 java -cp out Main
 ```
 
-Offline retraining (not needed for normal GUI use):
+The included `creditflow.model` was retrained for the new input schema. No training is needed to launch the application. To explicitly retrain or evaluate:
 
-```sh
-java -Xmx768m -cp out Main --train
-```
-
-To compare every eligible attribute at every decision node instead of a random candidate subset:
-
-```sh
-java -Xmx768m -cp out Main --train data/Credit_Card_Only_2025.csv --all-features
-```
-
-This overwrites the saved model and results after successful training. The packaged model uses the documented random-subset mode. The all-feature mode is implemented and exercised on a synthetic split test but has not been trained and evaluated on the complete dataset. It is less random in its feature selection than the default mode.
-
-```sh
+```powershell
+java -Xmx1g -cp out Main --train
 java -cp out Main --evaluate
-java -cp out Tests
+java -Xmx1g -cp out Tests
 ```
 
-The CSV parser supports the supplied simple, unquoted CSV format; it is not a general quoted-field CSV parser. Load only locally generated, trusted model files (Java serialization).
+To train on the original full dataset instead of the bundled credit-card-only dataset, supply its path after `--train`. To evaluate every eligible feature at every node, append `--all-features` after the CSV path. The bundled model uses the documented random-subset mode.
 
-## Specification mapping
+If you prefer a flat source layout, move all files from `src` into the main project directory (keep `data` and `creditflow.model` in place), then use `javac *.java` and `java Main`. For a group repository, copy the updated files into your existing clone; do not initialize an unrelated repository.
 
-- Requirements PDF pp. 4–20: SR-FR-0, 100 trees, seed 42, stratified 80/20 holdout, approved-only medians, depth 20, minimum parent size 4, minimum child size 2, Gini, ties denied, validation, persistence.
-- Requirements PDF pp. 20–22: SR-FR-1, validated input, derived ratios and one forest prediction per submission.
-- Requirements PDF pp. 23–26: SR-FR-2, actual credit-limit formula and comparison with a higher-limit approved profile.
-- Requirements PDF pp. 27–32: SR-FR-3, ten normalized differences, lexicographic tie-breaking, five displayed comparisons, seven independent ordered recommendation rules, exception messages and disclaimer.
-- System Modeling PDF pp. 2–7: UI, business logic and data layers; controller routing; abstract DecisionNode with InternalNode and LeafNode implementations. Main is an additional startup entry point. ImputationErrorException and Tests are additional support classes.
-- Testing PDF pp. 5–17: regression checks and measurable acceptance targets.
+## Revised input/output contract
 
-## Training pipeline
+Exactly twelve eligible predictive attributes:
 
-1. Read and filter credit card rows, remove invalid target labels.
-2. Stratify training and testing sets without replacement.
-3. Compute financial-feature medians using approved training cases only. Impute both partitions with the same medians. Abort if a required median is unavailable.
-4. Finish preprocessing. The reserved test set is isolated from model construction.
-5. Post-preprocessing training: for each of 100 trees, draw a fresh N-row bootstrap with replacement from the training set, then recursively construct the tree.
-6. At each node, discover eligible columns from the table schema and input contract. By default randomly choose floor(sqrt(F)) candidates without replacement at that node (3 for F=10). In all-feature mode use all eligible columns. No attribute or threshold is assigned to a particular node in advance. Sort numeric values, evaluate all distinct midpoints via running class counts, and select the greatest positive Gini reduction. Tie order is CSV column order, then lowest threshold.
-7. Validate the finished model on the untouched holdout, save model and metrics. Normal application startup loads the saved model; it never trains.
-
-The ten eligible financial fields are deliberately retained as an input contract, per SR-FR-0 p.5. This is not unrestricted feature discovery across all 20 CSV columns. Identifiers, labels, product type and non-form columns never become splitting attributes. Metadata remains in the loaded row objects; the GUI does not expose it directly. The desktop bundle is not a security boundary: users with filesystem access can inspect its dataset/model. Production deployment would require server-side storage and access control, privacy review, fairness assessment, and validated underwriting policy.
-
-## Source classes
-
-| Class | Responsibility |
+| Attribute | Type |
 |---|---|
-| Main | Offline training / online startup |
-| DataSet | CSV read, model persistence |
-| DataTable | Filtering, stratification, medians, bootstrap utility |
-| DecisionNode | Abstract node contract |
-| InternalNode | Threshold routing and partitioning |
-| LeafNode | Classification and majority tie rule |
-| DecisionTree | Recursive tree generation and Gini split search |
-| RandomForest | Training orchestration, bootstraps, votes, metrics |
-| UserData | Form validation and derived ratios |
-| ApplicationController | One prediction and branch routing |
-| CreditLimitGenerator | Formula and clamps |
-| FeedbackGenerator | Nearest-neighbor search and recommendation rules |
-| ApplicationGUI | Swing form, output and formatting |
-| Tests | Regression checks and headless timing |
+| age | Integer |
+| occupation_status | Categorical |
+| years_employed | Numeric |
+| annual_income | Numeric |
+| credit_score | Integer |
+| credit_history_years | Numeric |
+| savings_assets | Numeric |
+| current_debt | Numeric |
+| defaults_on_file | Binary |
+| delinquencies_last_2yrs | Integer |
+| derogatory_marks | Integer |
+| loan_intent | Categorical |
 
-## Actual results and remaining acceptance work
+The actual CSV spellings are `savings_assets` and `defaults_on_file`.
 
-See results.txt, tests.txt and training.log. The 100-tree default model achieved 88.7108% accuracy, below the 90% requirement. 32 regression checks passed. The 100-submission controller benchmark excludes GUI rendering, so it does not by itself establish full NFR-02 compliance. Interactive GUI verification, actual error-banner rendering, complete system test fixture verification, corrupted-file persistence test and human usability acceptance testing remain pending. No human participation or acceptance results are fabricated.
+`loan_status` remains the sole supervised classification target (1 approved, 0 denied). `customer_id` is metadata for reference tie-breaking; `product_type` is filtering metadata. `loan_amount`, `interest_rate`, `debt_to_income_ratio`, `loan_to_income_ratio`, and `payment_to_income_ratio` are excluded from model inputs and are not separately predicted. This interprets the requested remaining “target features” as non-input/outcome-side fields; multi-output prediction would require a separate specification. DTI is calculated from debt/income for credit-limit calculation and feedback only; it cannot be used in any tree split. PTI is no longer collected or used in feedback.
 
-## Specification conflicts and choices
+## Training
 
-- Testing PDF p.1 gives both 22,450 and 22,455; actual filtered count is 22,455.
-- Testing PDF pp.4–5 describes attribute selection as 5–7 and places bootstrap in preprocessing. Requirements PDF pp.5,9–15 and the latest user instruction take precedence: ten eligible inputs, no predetermined node split, and bootstrapping after preprocessing inside training.
-- The phrase “post-processing” is interpreted as after preprocessing but before individual tree construction. Sampling after training would not train a bootstrapped forest.
-- The Testing PDF test 3.7 expects $22,500, but the specified formula yields $21,500 (20,000 × 0.95 + 2,500). Formula is authoritative. A high-quality profile is not automatically guaranteed to have no higher-limit neighbor.
-- The Testing PDF 2.8 example lists only four fields, but complete application validation needs all nine direct fields. Tests provide the remaining required fields. Required payment uses the dataset's ratio units (payment / annual income) as documented; it is not assumed to be an annualized monthly payment.
-- Credit score range 300–850, positive income, nonnegative finite values, binary defaults and integer adverse counts are implementation validation choices. For very low income where the formula cap falls below $500, the $500 floor takes priority. Rounding follows the PDF (clamp then round), which can round slightly above a non-multiple-of-100 income cap.
-- Approved-reference comparisons are limited to approved training rows, to keep holdout independent; no applicant ID is rendered. SR-FR-2 flags beneficial changes in the actual limit formula, including income and savings; it does not claim that history length alone affects a formula that does not contain history length. The recommendation rules do not rerun the forest.
-- The requirements do not specify whether the stored feature order must match the printed list or the dataset header. CSV order is used for reproducible ties.
-- Model and source are AI-assisted. Students must review, understand and verify them before submission. This is not validated lending software; do not use it to make actual credit decisions.
+1. Read CSV, retain valid Credit Card rows, stratify 80/20 with seed 42.
+2. Compute numeric medians and categorical modes from approved training records only; apply to missing/invalid feature values in training and testing. Mode ties use lexicographic order. Unknown categorical training values are treated as missing; unknown user inputs are rejected.
+3. After preprocessing, construct 100 independent bootstrap samples of training-set size, with replacement, one per tree. Never bootstrap holdout records.
+4. Each decision node randomly samples floor(sqrt(12)) = 3 candidate fields by default. Gini impurity chooses the best split dynamically. Numeric features evaluate all distinct adjacent midpoints; categorical features evaluate every unique binary partition of the category set, with no ordinal ranking. Categorical nodes store a membership bitmask in the existing split-threshold field. Fixed category order is part of the model schema; changing it requires retraining. Ties use CSV feature order and first/lower threshold or mask. Maximum depth 20, minimum split size 4, minimum child size 2. No impurity reduction means a leaf. Majority ties return Denied.
+5. Validate against the untouched test subset and persist the model, preprocessing statistics, approved reference profiles and metrics. The old 10-feature serialized model is intentionally incompatible.
+
+## Feedback
+
+The documented SR-FR-2 credit-limit formula is retained. Approved applicants are compared with the nearest approved training profile with a higher computed limit. Denied applicants are compared with the nearest approved training profile. Distance now uses all twelve selected attributes, capped normalized numeric differences and 0/1 categorical mismatch; the new numeric scales are 20 years for age and 10 years for employment. Existing scales remain for the other eight numeric features. Equal distances use customer ID tie-breaking. The denial comparison shows credit score, annual income, debt and derived DTI. Six remaining denial rules retain their original order; PTI rule removed because the applicant no longer provides it. Neither path reruns the classifier. Reference rows are from training only.
+
+## Source layout
+
+- `Main`, `ApplicationGUI`, `UserData`, `ApplicationController`: startup, form and submission routing.
+- `DataSet`, `DataTable`: CSV, data filtering, stratification, imputation, bootstrap utility and storage.
+- `RandomForest`, `DecisionTree`, `DecisionNode`, `InternalNode`, `LeafNode`: independent tree training and classification.
+- `CreditLimitGenerator`, `FeedbackGenerator`: formula and recommendations.
+- `Tests`: standalone dependency-free regression suite.
+
+## Verified results
+
+See `training.log`, `results.txt`, `tests.txt` and `sample-results.txt`. The bundled 100-tree model has 17,964 training and 4,491 testing records. TP=2484, TN=1453, FP=284, FN=270. Accuracy 87.66%, precision 89.74%, recall 90.20%, F1 89.97%. All 38 regression tests passed. Headless timing over 100 submissions: 58 approved and 42 denied, maximum 21.683 ms. The actual holdout does not meet the original 90% target. GUI rendering latency, interactive GUI testing and participant usability acceptance testing are not verified. No tuning against the holdout was performed. The dataset and serialized reference records are visible to local filesystem users; this is not a production security boundary. Load only trusted model files. Use of age in real lending would require legal and fairness review; the project is an educational demonstration.
+
+## Manual GUI examples (backend verified)
+
+| Input | Approved example | Denied example |
+|---|---|---|
+| age | 40 | 32 |
+| occupation_status | Employed | Employed |
+| years_employed | 17.2 | 13.4 |
+| annual_income | 25579 | 32015 |
+| credit_score | 692 | 570 |
+| credit_history_years | 5.3 | 7.3 |
+| savings_assets | 895 | 253 |
+| current_debt | 10820 | 1120 |
+| defaults_on_file | 0 | 0 |
+| delinquencies_last_2yrs | 0 | 0 |
+| derogatory_marks | 0 | 2 |
+| loan_intent | Business | Personal |
+
+Expected with bundled model: first Approved with $2,100 limit; second Denied with comparison and credit-score, derogatory-mark and savings recommendations. These are historical sample rows, not independent holdout performance evidence. For invalid input, use credit score -50 or omit the occupation selection. No prediction should be produced.

@@ -20,7 +20,7 @@ public class ApplicationController {
         if (!data.validateForm(form)) {
             throw new IllegalArgumentException("refill form");
         }
-        Map<String, Double> current_form = data.getForm();
+        Map<String, Object> current_form = data.getForm();
         current_prediction = forest.getPrediction(current_form);
         return current_prediction == 1 ? routeToCreditLimit(1, current_form) : routeToDenialFeedback(0, current_form);
     }
@@ -54,7 +54,7 @@ public class ApplicationController {
                 result.add("No approved credit card comparison record is available.");
             } else {
                 result.add("Comparison with Similar Approved Applicant (you | reference):");
-                for (String key : List.of("credit_score", "annual_income", "current_debt", "debt_to_income_ratio", "payment_to_income_ratio")) {
+                for (String key : List.of("credit_score", "annual_income", "current_debt", "debt_to_income_ratio")) {
                     result.add(key.replace('_', ' ') + ": " + format(key, DataTable.number(form, key))
                             + " | " + format(key, DataTable.number(neighbor, key)));
                 }

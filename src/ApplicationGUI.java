@@ -5,7 +5,7 @@ import java.util.List;
 
 public class ApplicationGUI extends JFrame {
     private final ApplicationController controller;
-    private final Map<String, JTextField> fields = new LinkedHashMap<>();
+    private final Map<String, JComponent> fields = new LinkedHashMap<>();
     private final JTextArea output = new JTextArea(12, 45);
     private final JLabel error = new JLabel(" ");
     private final JButton submit = new JButton("Check eligibility");
@@ -18,14 +18,20 @@ public class ApplicationGUI extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         JPanel inputs = new JPanel(new GridLayout(0, 2, 8, 8));
         for (String key : UserData.FORM_FIELDS) {
-            JTextField field = new JTextField(14);
+            JComponent field;
+            if (UserData.isCategorical(key)) {
+                JComboBox<String> choices = new JComboBox<>(UserData.categories(key).toArray(String[]::new));
+                choices.setSelectedIndex(-1);
+                field = choices;
+            } else {
+                field = new JTextField(14);
+            }
             fields.put(key, field);
-            String label = key.equals("required_payment") ? "Required payment (dataset units)" : key.replace('_', ' ');
-            inputs.add(new JLabel(label));
+            inputs.add(new JLabel(key.replace('_', ' ')));
             inputs.add(field);
         }
         JPanel top = new JPanel(new BorderLayout(8, 8));
-        top.add(new JLabel("Enter financial information. Educational estimate only."), BorderLayout.NORTH);
+        top.add(new JLabel("Enter applicant information. Educational estimate only."), BorderLayout.NORTH);
         top.add(inputs, BorderLayout.CENTER);
         JPanel actions = new JPanel(new BorderLayout());
         actions.add(submit, BorderLayout.WEST);
@@ -45,7 +51,13 @@ public class ApplicationGUI extends JFrame {
 
     public void fillForm() {
         Map<String, String> form = new LinkedHashMap<>();
-        fields.forEach((key, field) -> form.put(key, field.getText()));
+        fields.forEach((key, field) -> {
+            if (field instanceof JTextField text) {
+                form.put(key, text.getText());
+            } else if (field instanceof JComboBox<?> choices) {
+                form.put(key, Objects.toString(choices.getSelectedItem(), ""));
+            }
+        });
         error.setText(" ");
         output.setText("");
         submit.setEnabled(false);
@@ -60,7 +72,7 @@ public class ApplicationGUI extends JFrame {
                 try {
                     display(get());
                 } catch (Exception ex) {
-                    Error("refill form: check all numeric fields");
+                    Error("refill form: check all fields");
                 } finally {
                     submit.setEnabled(true);
                 }

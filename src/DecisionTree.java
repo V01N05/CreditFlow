@@ -71,6 +71,42 @@ public class DecisionTree implements Serializable {
             positives += (int) DataTable.number(row, target_attribute);
         }
         for (String attribute : attributes) {
+            if (UserData.isCategorical(attribute)) {
+                List<String> categories = UserData.categories(attribute);
+                int[] counts = new int[categories.size()];
+                int[] approved = new int[categories.size()];
+                for (Map<String, Object> row : table.getRows()) {
+                    int index = categories.indexOf(row.get(attribute));
+                    if (index < 0) {
+                        throw new IllegalArgumentException("Unknown category: " + attribute);
+                    }
+                    counts[index]++;
+                    approved[index] += (int) DataTable.number(row, target_attribute);
+                }
+                // Fix the first category on the left to avoid complementary duplicates.
+                for (int mask = 1; mask < (1 << categories.size()) - 1; mask += 2) {
+                    int left_size = 0;
+                    int left_positives = 0;
+                    for (int i = 0; i < categories.size(); i++) {
+                        if ((mask & (1 << i)) != 0) {
+                            left_size += counts[i];
+                            left_positives += approved[i];
+                        }
+                    }
+                    int right_size = total - left_size;
+                    if (left_size < 2 || right_size < 2) {
+                        continue;
+                    }
+                    double weighted = (left_size * gini(left_positives, left_size)
+                            + right_size * gini(positives - left_positives, right_size)) / total;
+                    if (weighted < best_gini - 1e-12) {
+                        best_gini = weighted;
+                        best_attribute = attribute;
+                        best_threshold = (double) mask;
+                    }
+                }
+                continue;
+            }
             double[] approved_values = new double[positives];
             double[] denied_values = new double[total - positives];
             int approved_index = 0;
