@@ -41,6 +41,12 @@ cd CreditFlow
 folder instead. It opens a console window that shows any error message. Errors are also saved
 to `CreditFlow-error.log` in your user folder (for example `C:\Users\<you>\`).
 
+**If the window is blank (Linux):** the app automatically restarts itself once with Java's
+display fixes for containers and tiling window managers. If it is still blank, try
+`./run.sh` from a terminal (not an IDE), or start it with
+`NO_AWT_MITSHM=1 _JAVA_AWT_WM_NONREPARENTING=1 ./run.sh`. When debugging in an IDE, set
+`CREDITFLOW_NO_RELAUNCH=1` so the debugger stays attached to the app.
+
 ## Run from source (developers)
 
 You need a **JDK 11 or newer** (17 recommended, free from https://adoptium.net).

@@ -70,6 +70,9 @@ public final class Main {
                 System.out.println("Validation -> " + forest.getValidation());
                 break;
             default:
+                if (relaunchWithLinuxDisplayFixes(args)) {
+                    return;
+                }
                 launchGui(data, model);
         }
     }
@@ -92,6 +95,46 @@ public final class Main {
         } catch (ImputationErrorException e) {
             System.out.println("Training aborted: " + e.getMessage());
             System.out.println("The existing saved model was not modified.");
+            return false;
+        }
+    }
+
+    /**
+     * On Linux, Java windows can stay blank inside containers (X shared memory is
+     * unavailable), under some window managers, or with the XRender pipeline. The
+     * fixes for the first two are environment variables, which a running JVM cannot
+     * set for itself, so the GUI restarts once in a child JVM with all of them set.
+     *
+     * @return true if a child process ran the app (the caller should just return)
+     */
+    static boolean relaunchWithLinuxDisplayFixes(String[] args) {
+        boolean linux = System.getProperty("os.name", "").toLowerCase().contains("linux");
+        boolean forced = Boolean.getBoolean("creditflow.forceRelaunch");
+        if ((!linux && !forced) || Boolean.getBoolean("creditflow.relaunched")
+                || "1".equals(System.getenv("CREDITFLOW_NO_RELAUNCH"))) {
+            return false;
+        }
+        try {
+            String javaBin = ProcessHandle.current().info().command()
+                    .orElse(Paths.get(System.getProperty("java.home"), "bin", "java").toString());
+            java.util.List<String> cmd = new java.util.ArrayList<>();
+            cmd.add(javaBin);
+            cmd.add("-Dcreditflow.relaunched=true");
+            cmd.add("-Dsun.java2d.xrender=false");
+            cmd.add("-Dsun.java2d.opengl=false");
+            cmd.add("-cp");
+            cmd.add(System.getProperty("java.class.path"));
+            cmd.add(Main.class.getName());
+            cmd.addAll(java.util.Arrays.asList(args));
+            ProcessBuilder pb = new ProcessBuilder(cmd).inheritIO();
+            pb.environment().put("NO_AWT_MITSHM", "1");
+            pb.environment().put("NO_J2D_MITSHM", "1");
+            pb.environment().put("_JAVA_AWT_WM_NONREPARENTING", "1");
+            int code = pb.start().waitFor();
+            System.exit(code);
+            return true;
+        } catch (Exception e) {
+            System.err.println("Could not restart with display fixes (" + e + "); starting normally.");
             return false;
         }
     }
