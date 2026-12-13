@@ -47,7 +47,7 @@ class ResultPanel extends Components.Page {
             body.add(Box.createVerticalStrut(6));
         }
 
-        PillButton edit = new PillButton("←  Edit my answers", Style.DARK);
+        PillButton edit = new PillButton("\u2190  Edit my answers", Style.DARK);
         edit.addActionListener(e -> onEdit.run());
         PillButton fresh = new PillButton("Start a new check", Style.GHOST);
         fresh.addActionListener(e -> onNew.run());
@@ -81,7 +81,7 @@ class ResultPanel extends Components.Page {
         String title = approved ? "You're likely approved!" : "You're not likely to be approved right now.";
         String lead = approved
                 ? "Based on what you told us, our model predicts approval. Here's the credit limit you can expect."
-                : "That's not the end of the road — below is what's holding your application back and how to fix it.";
+                : "That's not the end of the road \u2014 below is what's holding your application back and how to fix it.";
         content.add(Components.vertical(8,
                 label(eyebrow, Theme.bold(12f), new Color(255, 255, 255, 180)),
                 text(title, Theme.bold(30f), Color.WHITE, 540),
@@ -93,7 +93,7 @@ class ResultPanel extends Components.Page {
         vote.add(new Components.VoteRing(r.approvedVotes, r.nTrees,
                 approved ? Theme.GREEN_LIGHT : Theme.RED_LIGHT), BorderLayout.WEST);
         vote.add(Components.vertical(4,
-                label("trees voted “approve”", Theme.bold(14f), Color.WHITE),
+                label("trees voted \u201Capprove\u201D", Theme.bold(14f), Color.WHITE),
                 label("51 or more are needed for approval.", Theme.regular(12.5f), new Color(255, 255, 255, 190))),
                 BorderLayout.CENTER);
         JPanel voteWrap = new JPanel(new java.awt.GridBagLayout());
@@ -118,7 +118,7 @@ class ResultPanel extends Components.Page {
                 : "Rounded to the nearest $100. Maximum for your income: "
                 + ApplicationGUI.formatCurrency(b.ceiling, 0) + ".";
         JPanel formula = Components.grid(2, 8, 6,
-                label("20% of income × factors", Theme.regular(13.5f), Theme.INK_2),
+                label("20% of income \u00D7 factors", Theme.regular(13.5f), Theme.INK_2),
                 right(label(ApplicationGUI.formatCurrency(b.base), Theme.bold(13.5f), Theme.INK)),
                 label("+ 5% of savings", Theme.regular(13.5f), Theme.INK_2),
                 right(label(ApplicationGUI.formatCurrency(b.savingsBonus), Theme.bold(13.5f), Theme.INK)));
@@ -185,7 +185,7 @@ class ResultPanel extends Components.Page {
         item.setBorder(pad(12, 12, 12, 12));
         JPanel iconCol = new JPanel(new BorderLayout());
         iconCol.setOpaque(false);
-        iconCol.add(new Components.Badge("↑", Theme.GREEN_SOFT, Theme.GREEN, 30), BorderLayout.NORTH);
+        iconCol.add(new Components.Badge("\u2191", Theme.GREEN_SOFT, Theme.GREEN, 30), BorderLayout.NORTH);
         item.add(iconCol, BorderLayout.WEST);
         item.add(Components.vertical(3,
                 label(a.title, Theme.bold(14f), Theme.INK),

@@ -35,7 +35,7 @@ class CreditFlowWindow extends JFrame {
     private final PillButton navModel = new PillButton("How it works", Style.NAV);
 
     CreditFlowWindow(ApplicationGUI gui, ApplicationController controller) {
-        super("CreditFlow — Credit Card Pre-Qualification");
+        super("CreditFlow \u2014 Credit Card Pre-Qualification");
         this.gui = gui;
         this.controller = controller;
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

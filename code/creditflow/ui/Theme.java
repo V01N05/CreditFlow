@@ -44,7 +44,12 @@ public final class Theme {
             }
             Set<String> available = new HashSet<>(Arrays.asList(
                     GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-            for (String f : new String[]{"Inter", "SF Pro Text", "Helvetica Neue", "Segoe UI", "Roboto", "Arial"}) {
+            String forced = System.getProperty("creditflow.font");   // e.g. for layout testing
+            if (forced != null && available.contains(forced)) {
+                return forced;
+            }
+            for (String f : new String[]{"Inter", "SF Pro Text", "Helvetica Neue", "Segoe UI", "Roboto",
+                    "Noto Sans", "Ubuntu", "Cantarell", "Liberation Sans", "Arial", "DejaVu Sans"}) {
                 if (available.contains(f)) {
                     return f;
                 }
@@ -57,6 +62,14 @@ public final class Theme {
 
     public static Font font(int style, float size) {
         return new Font(FAMILY, style, Math.round(size)).deriveFont(size);
+    }
+
+    /** Uses the logical SansSerif font (which falls back across fonts) if {@code font} lacks a glyph. */
+    public static Font withFallback(Font font, String text) {
+        if (text == null || font.canDisplayUpTo(text) == -1) {
+            return font;
+        }
+        return new Font(Font.SANS_SERIF, font.getStyle(), font.getSize()).deriveFont(font.getSize2D());
     }
 
     public static Font regular(float size) {

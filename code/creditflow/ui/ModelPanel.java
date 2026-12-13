@@ -47,7 +47,7 @@ class ModelPanel extends Components.Page {
         JPanel body = Components.vertical(20);
         if (v != null) {
             body.add(Components.grid(4, 16, 0,
-                    metric("Accuracy", v.accuracy(), "Target ≥ 90%", v.accuracy() >= 0.90),
+                    metric("Accuracy", v.accuracy(), "Target \u2265 90%", v.accuracy() >= 0.90),
                     metric("Precision", v.precision(), "Approvals that were right", false),
                     metric("Recall", v.recall(), "Approved applicants we caught", false),
                     metric("F1-score", v.f1(), "Balance of the two", false)));
@@ -107,7 +107,7 @@ class ModelPanel extends Components.Page {
             }
         }
         card.add(Components.vertical(8,
-                kicker(String.format("Confusion matrix · %,d held-out test applications", v.total())),
+                kicker(String.format("Confusion matrix \u00B7 %,d held-out test applications", v.total())),
                 grid,
                 label(String.format("%,d of %,d test predictions were correct.", v.correct(), v.total()),
                         Theme.regular(13f), Theme.MUTED)));
@@ -163,7 +163,7 @@ class ModelPanel extends Components.Page {
 
     private static JComponent features(RandomForest forest) {
         RoundedPanel card = Components.card();
-        JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+        JPanel chips = new Components.WrapPanel(Layouts.CONTENT - 60, 6, 6);
         chips.setOpaque(false);
         for (String f : forest.getFeatures()) {
             RoundedPanel chip = new RoundedPanel(16, new Color(0xF1F5F9), Theme.LINE, false);
@@ -172,14 +172,13 @@ class ModelPanel extends Components.Page {
             chip.add(label(Config.FEATURE_LABELS.getOrDefault(f, f), Theme.regular(12.5f), Theme.INK_2));
             chips.add(chip);
         }
-        chips.setPreferredSize(new Dimension(Layouts.CONTENT - 60, 118));
 
         int w = (Layouts.CONTENT - 60 - 40) / 3;
         JPanel steps = Components.grid(3, 20, 0,
                 step("1", "Predict", "Your answers pass through all " + forest.getTrees().size()
-                        + " trees. More than half voting “approve” means a likely approval.", w),
+                        + " trees. More than half voting \u201Capprove\u201D means a likely approval.", w),
                 step("2", "Credit limit", "Approved applicants get 20% of income, scaled by score, debt and "
-                        + "payment-record factors, plus 5% of savings — between $500 and $30,000.", w),
+                        + "payment-record factors, plus 5% of savings \u2014 between $500 and $30,000.", w),
                 step("3", "Guidance", "Denied applicants are compared with the most similar approved applicant "
                         + "and checked against seven improvement rules.", w));
         card.add(Components.vertical(10, kicker("What the model looks at"), chips, Box.createVerticalStrut(10), steps));

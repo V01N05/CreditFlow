@@ -125,15 +125,15 @@ class FormPanel extends Components.Page {
                 + "approved, what credit limit to expect, and exactly what would improve your chances.",
                 Theme.regular(16f), Theme.NAVY_TEXT, 560);
         JPanel points = Components.vertical(8,
-                point("No hard inquiry — your credit score is not affected"),
+                point("No hard inquiry \u2014 your credit score is not affected"),
                 point("Results in under a second"),
                 point("Personalized, plain-English guidance"));
         content.add(Components.vertical(14, eyebrow, h1, lead, points), BorderLayout.CENTER);
 
         JPanel stats = Components.vertical(12,
-                stat("22,455", "historical applications learned from"),
-                stat("100", "decision trees vote on every result"),
-                stat("~2 min", "to complete the form"));
+                stat(STAT_NUMBERS[0], "historical applications learned from"),
+                stat(STAT_NUMBERS[1], "decision trees vote on every result"),
+                stat(STAT_NUMBERS[2], "is all it takes to fill in the form"));
         content.add(stats, BorderLayout.EAST);
 
         Layouts.Center center = new Layouts.Center(content, Layouts.CONTENT, null);
@@ -144,21 +144,27 @@ class FormPanel extends Components.Page {
     }
 
     private static JComponent point(String text) {
-        Components.Badge check = new Components.Badge("✓", new Color(16, 185, 129, 60),
+        Components.Badge check = new Components.Badge("\u2713", new Color(16, 185, 129, 60),
                 Theme.GREEN_LIGHT, 22);
         JPanel row = Components.row(10, check, label(text, Theme.regular(15f), new Color(0xE2E8F0)));
         return row;
     }
 
+    private static final String[] STAT_NUMBERS = {"22,455", "100", "2 min"};
+
     private static JComponent stat(String number, String caption) {
         RoundedPanel p = new RoundedPanel(16, new Color(255, 255, 255, 16), new Color(255, 255, 255, 30), false);
-        p.setLayout(new FlowLayout(FlowLayout.LEFT, 14, 0));
-        p.setBorder(pad(16, 8, 16, 18));
+        p.setLayout(new BorderLayout(16, 0));
+        p.setBorder(pad(16, 20, 16, 18));
         JLabel n = label(number, Theme.bold(26f), Color.WHITE);
-        n.setPreferredSize(new Dimension(96, 34));
-        p.add(n);
-        p.add(text(caption, Theme.regular(14f), Theme.NAVY_TEXT, 170));
-        p.setPreferredSize(new Dimension(340, 72));
+        // Same number-column width on every card, measured with the font actually in use.
+        int widest = 0;
+        for (String s : STAT_NUMBERS) {
+            widest = Math.max(widest, n.getFontMetrics(n.getFont()).stringWidth(s));
+        }
+        n.setPreferredSize(new Dimension(widest + 4, n.getPreferredSize().height));
+        p.add(n, BorderLayout.WEST);
+        p.add(text(caption, Theme.regular(14f), Theme.NAVY_TEXT, 170), BorderLayout.CENTER);
         return p;
     }
 
@@ -193,7 +199,7 @@ class FormPanel extends Components.Page {
         add(col, legend("1", "About you"));
         add(col, fields(
                 textField("age", "Age", "34", null, "yrs", "18 or older", false),
-                comboField("occupation_status", "Occupation status", "Employed, self-employed or student"),
+                comboField("occupation_status", "Occupation status", "Your current work status"),
                 textField("years_employed", "Years employed", "5", null, "yrs", "Total years working", false)));
 
         // 2. Income & finances
@@ -214,7 +220,7 @@ class FormPanel extends Components.Page {
         };
         boxes.put("defaults_on_file", defaultsBox);
         add(col, fields(
-                textField("credit_score", "Credit score", "700", null, null, "300 – 850", false),
+                textField("credit_score", "Credit score", "700", null, null, "300 \u2013 850", false),
                 textField("credit_history_years", "Length of credit history", "6", null, "yrs", null, false),
                 defaultsBox));
         add(col, fields(
@@ -240,11 +246,14 @@ class FormPanel extends Components.Page {
         col.add(Box.createVerticalStrut(18));
 
         // Actions.
-        JPanel actions = new JPanel(new BorderLayout());
+        JPanel actions = new JPanel(new BorderLayout(20, 0));
         actions.setOpaque(false);
-        actions.add(label("🔒  Your answers stay on this computer and are only used for your estimate.",
-                Theme.regular(12.5f), Theme.MUTED), BorderLayout.WEST);
-        PillButton submit = new PillButton("Check my eligibility  →", Style.PRIMARY);
+        JPanel note = new JPanel(new java.awt.GridBagLayout());   // vertically centred, wraps
+        note.setOpaque(false);
+        note.add(text("Your answers stay on this computer and are only used for your estimate.",
+                Theme.regular(12.5f), Theme.MUTED, 330));
+        actions.add(note, BorderLayout.WEST);
+        PillButton submit = new PillButton("Check my eligibility  \u2192", Style.PRIMARY);
         submit.addActionListener(e -> onSubmit.accept(getValues()));
         actions.add(submit, BorderLayout.EAST);
         add(col, actions);
@@ -318,7 +327,7 @@ class FormPanel extends Components.Page {
 
     // ---------------------------------------------------------------- ratio strip
     private static JLabel ratioValue() {
-        return label("—", Theme.bold(22f), Theme.PRIMARY);
+        return label("\u2014", Theme.bold(22f), Theme.PRIMARY);
     }
 
     private JComponent ratioStrip() {
@@ -349,7 +358,7 @@ class FormPanel extends Components.Page {
 
     private static void setRatio(JLabel label, double value, double warnAbove) {
         if (Double.isNaN(value) || Double.isInfinite(value)) {
-            label.setText("—");
+            label.setText("\u2014");
             label.setForeground(Theme.PRIMARY);
             return;
         }
@@ -377,7 +386,7 @@ class FormPanel extends Components.Page {
                 label("What happens next", Theme.bold(16f), Theme.INK),
                 step("1", "We validate your answers", "and compute your debt and payment ratios."),
                 step("2", "100 decision trees vote", "A majority (51+) means you're likely approved."),
-                step("3", "You get a clear next step", "An estimated credit limit — or a plan to get approved.")));
+                step("3", "You get a clear next step", "An estimated credit limit \u2014 or a plan to get approved.")));
 
         RoundedPanel tip = Components.card();
         tip.setBorder(pad(22, 22, 22, 22));
@@ -420,7 +429,7 @@ class FormPanel extends Components.Page {
         texts.forEach((k, f) -> f.setText(values.getOrDefault(k, "")));
         combos.forEach((k, c) -> {
             String v = values.getOrDefault(k, "");
-            c.setSelectedItem(v.isEmpty() ? "Choose…" : v);
+            c.setSelectedItem(v.isEmpty() ? "Choose\u2026" : v);
         });
         defaults.setValue(values.getOrDefault("defaults_on_file", "0"));
         updateRatios();
@@ -437,7 +446,7 @@ class FormPanel extends Components.Page {
 
     void showErrors(String message, Map<String, String> errors) {
         clearErrors();
-        bannerText.setText("<html><b>Please refill the form.</b> Some answers need attention — they're "
+        bannerText.setText("<html><b>Please refill the form.</b> Some answers need attention \u2014 they're "
                 + "highlighted below. <span style='color:#be7c8b'>(" + Layouts.escape(message) + ")</span></html>");
         banner.setVisible(true);
         errors.forEach((field, msg) -> {

@@ -182,3 +182,20 @@ random seed 42.
   test checks for $21,500.
 * **Test doubles.** Test Case 2.9 uses small hand-written subclasses instead of a mocking
   library, so the project has no dependencies beyond JUnit.
+
+## Third-party software and credits
+
+The classifier, the application logic and the user interface are our own code; they use only
+the Java standard library. The following third-party software is used for testing and for
+building the downloadable apps:
+
+| Component | Used for | License |
+|---|---|---|
+| [JUnit 5](https://junit.org/junit5/) (Jupiter API, Engine and Params 5.5.2; Platform Commons, Engine and Launcher 1.5.2) | Unit and system tests (`lib/`) | [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/) |
+| [OpenTest4J](https://github.com/ota4j-team/opentest4j) 1.2.0 | Assertion errors used by JUnit (`lib/`) | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| [API Guardian](https://github.com/apiguardian-team/apiguardian) 1.1.0 | Annotations used by JUnit (`lib/`) | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| [Eclipse Temurin](https://adoptium.net) OpenJDK 17 | Java runtime bundled in the Release downloads | [GPL v2 with Classpath Exception](https://openjdk.org/legal/gplv2+ce.html) |
+| [GitHub Actions](https://github.com/features/actions): `actions/checkout`, `actions/setup-java`, `actions/upload-artifact`, `actions/download-artifact`, `softprops/action-gh-release` | Automated tests and release builds | MIT |
+
+Dataset: `data/Credit_Card_Only_2025.csv` (22,455 credit card applications).
+

@@ -290,6 +290,11 @@ final class Components {
             repaint();
         }
 
+        @Override
+        public void setFont(Font font) {
+            super.setFont(font == null ? null : Theme.withFallback(font, getText()));
+        }
+
         private void applyStyle() {
             switch (style) {
                 case PRIMARY:
@@ -498,7 +503,7 @@ final class Components {
 
     static JComboBox<String> combo(java.util.List<String> options) {
         JComboBox<String> c = new JComboBox<>();
-        c.addItem("Choose…");
+        c.addItem("Choose\u2026");
         for (String o : options) {
             c.addItem(o);
         }
@@ -680,7 +685,7 @@ final class Components {
             g2.setColor(bg);
             g2.fill(new RoundRectangle2D.Float(0, 0, size, size, size * 0.6f, size * 0.6f));
             g2.setColor(fg);
-            g2.setFont(Theme.bold(size * 0.46f));
+            g2.setFont(Theme.withFallback(Theme.bold(size * 0.46f), text));
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(text, (size - fm.stringWidth(text)) / 2, (size + fm.getAscent() - fm.getDescent()) / 2);
             g2.dispose();
@@ -731,6 +736,38 @@ final class Components {
             g2.draw(new java.awt.geom.QuadCurve2D.Float(7, 21, 12, 11, 22, 11));
             g2.fillOval(20, 9, 5, 5);
             g2.dispose();
+        }
+    }
+
+    /** Left-aligned row of items that wraps onto new lines and reports its true height. */
+    static class WrapPanel extends JPanel {
+        private final int width;
+        private final int hgap;
+        private final int vgap;
+
+        WrapPanel(int width, int hgap, int vgap) {
+            super(new FlowLayout(FlowLayout.LEFT, hgap, vgap));
+            this.width = width;
+            this.hgap = hgap;
+            this.vgap = vgap;
+            setOpaque(false);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            int x = 0;
+            int rows = 1;
+            int rowHeight = 0;
+            for (Component c : getComponents()) {
+                Dimension d = c.getPreferredSize();
+                rowHeight = Math.max(rowHeight, d.height);
+                if (x > 0 && x + hgap + d.width > width) {
+                    rows++;
+                    x = 0;
+                }
+                x += hgap + d.width;
+            }
+            return new Dimension(width, rows * (rowHeight + vgap) + vgap);
         }
     }
 

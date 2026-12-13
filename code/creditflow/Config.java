@@ -104,7 +104,7 @@ public final class Config {
             "interest_rate", "Interest rate",
             "loan_to_income_ratio", "Credit-to-income ratio",
             "occupation_status", "Occupation status",
-            "loan_intent", "Primary use");
+            "loan_intent", "Loan intent");
 
     /** money | ratio | score | years | count | category | percent */
     public static final Map<String, String> FEATURE_KINDS = orderedMap(
