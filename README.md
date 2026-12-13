@@ -8,43 +8,53 @@ get an estimated credit limit and advice on raising it. Denied applicants are co
 the most similar approved applicant and get rule-based improvement recommendations.
 Everything runs in a polished Java Swing desktop app.
 
-## Where to find things (for grading)
+## How to run
 
-| What | Directory |
-|---|---|
-| **Classifier** (Decision Tree + Random Forest) | [`code/creditflow/model/`](code/creditflow/model) |
-| All implementation code | [`code/`](code) |
-| **Unit and system test cases** (JUnit 5) | [`tests/`](tests) |
-| Dataset | `data/Credit_Card_Only_2025.csv` |
-| Trained model | `models/creditflow_model.txt.gz` |
+You need **Java 11 or newer** (JDK). Check with `java -version`. There is nothing else to install.
 
-## Requirements
-
-* **JDK 11 or newer** (developed with JDK 17). There are no other dependencies.
-  The JUnit 5 jars needed by the tests are included in `lib/`.
-
-## Get it
+**1. Download the project**
 
 ```bash
 git clone https://github.com/V01N05/CreditFlow.git
 cd CreditFlow
 git checkout java-implementation
-./run.sh
 ```
 
-## Run it
+Or, on GitHub, choose the `java-implementation` branch, click **Code → Download ZIP**, unzip it,
+and open a terminal in the unzipped folder.
+
+**2. Start the app** (run these from the project folder, the one that contains `run.sh`)
+
+| | macOS / Linux | Windows |
+|---|---|---|
+| Open the desktop app | `./run.sh` | `run.bat` |
+| Run all tests | `./test.sh` | `test.bat` |
+| Retrain the model (~6 s) | `./run.sh --train` | `run.bat --train` |
+| Show model accuracy | `./run.sh --evaluate` | `run.bat --evaluate` |
+
+The first run compiles the code into `build/` automatically. A window opens. Click
+**Strong profile** or **Risky profile** to fill in an example, then **Check my eligibility**.
+
+Without the scripts, from the project folder:
 
 ```bash
-./run.sh                 # open the desktop app   (Windows: run.bat)
-./run.sh --train         # retrain the model from the CSV (~6 s)
-./run.sh --evaluate      # print the saved model's validation metrics
-./test.sh                # compile and run all JUnit tests   (Windows: test.bat)
+mkdir -p build/classes
+javac -d build/classes $(find code -name "*.java")
+java -cp build/classes creditflow.Main
 ```
 
-The scripts compile into `build/` on first use. If the model file is missing, the app trains
-it automatically on start-up.
+## Project layout
 
-### The 13 questions the app asks
+| What | Directory |
+|---|---|
+| Classifier (Decision Tree + Random Forest) | [`code/creditflow/model/`](code/creditflow/model) |
+| All source code | [`code/`](code) |
+| Unit and system tests (JUnit 5) | [`tests/`](tests) |
+| JUnit 5 libraries | `lib/` |
+| Dataset | `data/Credit_Card_Only_2025.csv` |
+| Trained model | `models/creditflow_model.txt.gz` |
+
+## The 13 questions the app asks
 
 Age · Occupation · Years employed · Annual income · Credit score · Credit history (years) ·
 Savings & assets · Current debt · Defaults on file · Delinquencies (last 2 years) ·
@@ -53,9 +63,8 @@ Derogatory marks · Loan intent · **Credit amount requested**
 From these the app calculates the debt-to-income, payment-to-income and credit-to-income ratios,
 so the model sees 16 features in total.
 
-In the app, click **Strong profile** or **Risky profile** to fill the form with an example,
-then **Check my eligibility**. **How it works** shows the model's accuracy, confusion
-matrix and configuration.
+The **How it works** tab in the app shows the model's accuracy, confusion matrix and
+configuration.
 
 ## Results
 
