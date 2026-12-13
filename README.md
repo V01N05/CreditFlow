@@ -8,6 +8,20 @@ get an estimated credit limit and advice on raising it. Denied applicants are co
 the most similar approved applicant and get rule-based improvement recommendations.
 Everything runs in a polished Java Swing desktop app.
 
+## Quick start (from source)
+
+Requires a JDK 11 or newer (`javac -version` to check).
+
+```bash
+git clone -b java-implementation https://github.com/V01N05/CreditFlow.git
+cd CreditFlow
+./run.sh        # Windows: run.bat   - compiles and opens the app
+./test.sh       # Windows: test.bat  - compiles and runs the 56 JUnit tests
+```
+
+* Classifier: `code/creditflow/model/`
+* Unit tests: `tests/`
+
 ## Use the app (nothing to install)
 
 1. Open the repository's **Releases** page and download the zip for your computer:
@@ -33,9 +47,8 @@ You need a **JDK 11 or newer** (17 recommended, free from https://adoptium.net).
 Check with `java -version`. There is nothing else to install.
 
 ```bash
-git clone https://github.com/V01N05/CreditFlow.git
+git clone -b java-implementation https://github.com/V01N05/CreditFlow.git
 cd CreditFlow
-git checkout java-implementation
 ```
 
 Run these from the project folder (the one that contains `run.sh`):

@@ -8,5 +8,6 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; esac   # Windows Git Bash
 CP="build/classes$SEP$(ls lib/*.jar | tr '\n' "$SEP")"
 rm -rf build/test-classes
 mkdir -p build/test-classes
-javac -encoding UTF-8 -d build/test-classes -cp "$CP" $(find tests -name "*.java")
+find tests -name "*.java" | sed 's/.*/"&"/' > build/test-sources.txt
+javac -encoding UTF-8 -d build/test-classes -cp "$CP" @build/test-sources.txt
 java -cp "build/test-classes$SEP$CP" creditflow.RunAllTests
