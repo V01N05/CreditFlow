@@ -57,6 +57,7 @@ public class RandomForest implements Serializable {
         trainForest(training, random);
         // PHASE 3: validation, after all trees have been trained.
         validation_results = validateModel(testing);
+        printAccuracyResults();
     }
 
     private void trainForest(DataTable training, Random random) {
@@ -91,7 +92,19 @@ public class RandomForest implements Serializable {
     }
 
     public Map<String, Double> validateModel(DataTable testing_table) {
-        int tp = 0, tn = 0, fp = 0, fn = 0;
+        if (trees.size() != num_trees) {
+            throw new IllegalStateException("Forest not trained");
+        }
+
+        if (testing_table.size() == 0) {
+            throw new IllegalArgumentException("Testing table is empty");
+        }
+
+        int tp = 0;
+        int tn = 0;
+        int fp = 0;
+        int fn = 0;
+
         for (Map<String, Object> row : testing_table.getRows()) {
             int actual = (int) DataTable.number(row, "loan_status");
             int predicted = getPrediction(row);
@@ -115,6 +128,29 @@ public class RandomForest implements Serializable {
         result.put("Recall", divide(tp, tp + fn));
         result.put("F1", divide(2 * tp, 2 * tp + fp + fn));
         return result;
+    }
+
+    private void printAccuracyResults() {
+        int tp = validation_results.get("TP").intValue();
+        int tn = validation_results.get("TN").intValue();
+        int fp = validation_results.get("FP").intValue();
+        int fn = validation_results.get("FN").intValue();
+        double accuracy = validation_results.get("Accuracy");
+
+        System.out.println("\nMODEL VALIDATION RESULTS");
+        System.out.println("------------------------");
+        System.out.println("Total records: " + (tp + tn + fp + fn));
+        System.out.println("Correct predictions: " + (tp + tn));
+        System.out.println("Incorrect predictions: " + (fp + fn));
+        System.out.println("True positives: " + tp);
+        System.out.println("True negatives: " + tn);
+        System.out.println("False positives: " + fp);
+        System.out.println("False negatives: " + fn);
+        System.out.printf("Accuracy: %.2f%%\n", accuracy * 100);
+        System.out.printf("Precision: %.2f%%\n", validation_results.get("Precision") * 100);
+        System.out.printf("Recall: %.2f%%\n", validation_results.get("Recall") * 100);
+        System.out.printf("F1-score: %.2f%%\n", validation_results.get("F1") * 100);
+        System.out.println("Accuracy requirement: " + (accuracy >= 0.90 ? "PASSED" : "FAILED"));
     }
 
     private static double divide(int numerator, int denominator) {
