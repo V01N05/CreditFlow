@@ -30,9 +30,8 @@ public class UserData {
         REQUIRED_NUMERIC.put("defaults_on_file", new Object[]{"Defaults on file", 0.0, 1.0, true});
         REQUIRED_NUMERIC.put("delinquencies_last_2yrs", new Object[]{"Delinquencies", 0.0, 50.0, true});
         REQUIRED_NUMERIC.put("derogatory_marks", new Object[]{"Derogatory marks", 0.0, 50.0, true});
-        REQUIRED_NUMERIC.put("loan_amount", new Object[]{"Requested credit", 100.0, 1_000_000.0, false});
+        REQUIRED_NUMERIC.put("loan_amount", new Object[]{"Requested credit amount", 100.0, 1_000_000.0, false});
 
-        OPTIONAL_NUMERIC.put("interest_rate", new Object[]{"Interest rate", 0.0, 100.0, false});
         OPTIONAL_NUMERIC.put("required_payment", new Object[]{"Yearly payment", 0.0, 100_000_000.0, false});
         OPTIONAL_NUMERIC.put("debt_to_income_ratio", new Object[]{"Debt-to-income ratio", 0.0, 100.0, false});
         OPTIONAL_NUMERIC.put("payment_to_income_ratio", new Object[]{"Payment-to-income ratio", 0.0, 100.0, false});

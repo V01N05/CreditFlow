@@ -53,7 +53,7 @@ class LogicTest {
             "credit_score, 850, true", "credit_score, 851, false",
             "credit_score, 700.5, false", "defaults_on_file, 2, false",
             "annual_income, 0, false", "annual_income, abc, false",
-            "occupation_status, Astronaut, false", "interest_rate, '', true",
+            "occupation_status, Astronaut, false", "years_employed, 0, true",
             "annual_income, '85,000', true",
     })
     void validationBoundaries(String field, String value, boolean ok) {

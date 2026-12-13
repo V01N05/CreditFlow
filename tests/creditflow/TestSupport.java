@@ -39,7 +39,6 @@ public final class TestSupport {
         f.put("derogatory_marks", 0);
         f.put("loan_intent", "Business");
         f.put("loan_amount", 600);
-        f.put("interest_rate", 17.02);
         return f;
     }
 
@@ -59,7 +58,6 @@ public final class TestSupport {
         f.put("derogatory_marks", 2);
         f.put("loan_intent", "Personal");
         f.put("loan_amount", 37000);
-        f.put("interest_rate", 22.92);
         return f;
     }
 

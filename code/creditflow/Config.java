@@ -37,15 +37,16 @@ public final class Config {
             "derogatory_marks");
 
     /**
-     * All 17 predictive attributes (Testing document, Section 1.2). The ten core
-     * attributes come first so they keep their place in the predefined feature
-     * order used for tie-breaking in decisionMaker() (SR-FR-0, Step 20).
+     * The 16 predictive attributes: everything the 13-question form collects plus
+     * the three ratios derived from it. The ten core attributes come first so they
+     * keep their place in the predefined feature order used for tie-breaking in
+     * decisionMaker() (SR-FR-0, Step 20). interest_rate is not used because the
+     * applicant is never asked for it.
      */
     public static final List<String> FEATURES = concat(CORE_FEATURES, List.of(
             "age",
             "years_employed",
             "loan_amount",
-            "interest_rate",
             "loan_to_income_ratio",
             "occupation_status",
             "loan_intent"));

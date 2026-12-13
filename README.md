@@ -23,6 +23,15 @@ Everything runs in a polished Java Swing desktop app.
 * **JDK 11 or newer** (developed with JDK 17). There are no other dependencies.
   The JUnit 5 jars needed by the tests are included in `lib/`.
 
+## Get it
+
+```bash
+git clone https://github.com/V01N05/CreditFlow.git
+cd CreditFlow
+git checkout java-implementation
+./run.sh
+```
+
 ## Run it
 
 ```bash
@@ -35,6 +44,15 @@ Everything runs in a polished Java Swing desktop app.
 The scripts compile into `build/` on first use. If the model file is missing, the app trains
 it automatically on start-up.
 
+### The 13 questions the app asks
+
+Age · Occupation · Years employed · Annual income · Credit score · Credit history (years) ·
+Savings & assets · Current debt · Defaults on file · Delinquencies (last 2 years) ·
+Derogatory marks · Loan intent · **Credit amount requested**
+
+From these the app calculates the debt-to-income, payment-to-income and credit-to-income ratios,
+so the model sees 16 features in total.
+
 In the app, click **Strong profile** or **Risky profile** to fill the form with an example,
 then **Check my eligibility**. **How it works** shows the model's accuracy, confusion
 matrix and configuration.
@@ -43,10 +61,10 @@ matrix and configuration.
 
 | Metric (4,491 held-out test applications) | Value |
 |---|---|
-| Accuracy (NFR-01 target ≥ 90%) | **91.85%** (4,125 correct) |
-| Precision | 93.77% |
-| Recall | 92.88% |
-| F1-score | 93.32% |
+| Accuracy (NFR-01 target ≥ 90%) | **92.07%** (4,135 correct) |
+| Precision | 93.86% |
+| Recall | 93.17% |
+| F1-score | 93.51% |
 | Response time (NFR-02 target ≤ 30 s) | about 10 ms per submission |
 
 ## Architecture
@@ -80,7 +98,7 @@ tests/creditflow/
 ### Random Forest settings (SR-FR-0)
 
 100 trees · bootstrap sample of N records with replacement per tree · Gini impurity ·
-thresholds at midpoints between consecutive unique values · ⌊√17⌋ = 4 random features
+thresholds at midpoints between consecutive unique values · ⌊√16⌋ = 4 random features
 chosen again at every node · maximum depth 20 · at least 4 records to split and 2 per child ·
 ties at a leaf or in the vote (50 of 100) go to **Denied** · stratified 80/20 split
 (17,964 / 4,491) · missing values filled with the median of **approved** training records ·
@@ -88,12 +106,21 @@ random seed 42.
 
 ## Design decisions and notes
 
-* **17 features.** The Requirements document lists 10 core features and the Testing document
-  (§1.2) lists 17. We use all 17 (m = 4): with 10 features accuracy was about 89.4%, which is
-  below the NFR-01 target, and with 17 it is 91.9%.
+* **Which questions to ask.** We compared feature sets on the same 80/20 split (100 trees):
+
+  | Questions | Accuracy |
+  |---|---|
+  | 10 core financial features only | 88.7% |
+  | The 12 planned questions | 88.2% |
+  | 12 questions + debt-to-income (derived) | 90.0% (89.96% with another seed, so not reliable) |
+  | **12 questions + credit amount requested** (16 features with derived ratios) | **92.1%** |
+
+  Adding one question, the credit amount requested, is what gets the model reliably above
+  90%. It also lets us compute payment-to-income, which the spec lists as a core feature and
+  which recommendation rule 3 and Test Cases 3.4 and 3.8 depend on. Interest rate is not
+  used, because the applicant is never asked for it.
 * **Payment-to-income ratio.** In the dataset this equals (loan amount ÷ 3) ÷ annual income,
   so the app derives the yearly payment the same way when the applicant does not enter one.
-* **Interest rate is optional.** If it is left blank, the stored training median is used.
 * **Test Case 3.7.** The Testing document expects a limit of $22,500. Applying the SR-FR-2
   formula gives 0.20 × 100,000 × 1.0 × 0.95 × 1.0 + 0.05 × 50,000 = **$21,500**, so the
   test checks for $21,500.

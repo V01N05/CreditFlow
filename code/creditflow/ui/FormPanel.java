@@ -51,7 +51,6 @@ class FormPanel extends Components.Page {
         strong.put("derogatory_marks", "0");
         strong.put("loan_amount", "5000");
         strong.put("loan_intent", "Personal");
-        strong.put("interest_rate", "");
         SAMPLES.put("strong", strong);
 
         // CUST100005 from the dataset (denied).
@@ -69,7 +68,6 @@ class FormPanel extends Components.Page {
         risky.put("derogatory_marks", "2");
         risky.put("loan_amount", "37000");
         risky.put("loan_intent", "Personal");
-        risky.put("interest_rate", "");
         SAMPLES.put("risky", risky);
     }
 
@@ -177,7 +175,7 @@ class FormPanel extends Components.Page {
         head.setOpaque(false);
         head.add(Components.vertical(4,
                 label("Your information", Theme.bold(22f), Theme.INK),
-                label("All fields except interest rate are required.", Theme.regular(13.5f), Theme.MUTED)),
+                label("13 quick questions \u2014 all are required.", Theme.regular(13.5f), Theme.MUTED)),
                 BorderLayout.WEST);
         PillButton strong = new PillButton("Strong profile", Style.CHIP);
         PillButton risky = new PillButton("Risky profile", Style.CHIP);
@@ -194,9 +192,9 @@ class FormPanel extends Components.Page {
         // 1. About you
         add(col, legend("1", "About you"));
         add(col, fields(
-                textField("age", "Age", "34", null, "yrs", null, false),
-                comboField("occupation_status", "Occupation status"),
-                textField("years_employed", "Years employed", "5", null, "yrs", null, false)));
+                textField("age", "Age", "34", null, "yrs", "18 or older", false),
+                comboField("occupation_status", "Occupation status", "Employed, self-employed or student"),
+                textField("years_employed", "Years employed", "5", null, "yrs", "Total years working", false)));
 
         // 2. Income & finances
         add(col, legend("2", "Income & finances"));
@@ -226,12 +224,13 @@ class FormPanel extends Components.Page {
                         "Bankruptcies, liens, judgments", false),
                 spacer()));
 
-        // 4. Your request
-        add(col, legend("4", "Your request"));
+        // 4. Your card
+        add(col, legend("4", "Your card"));
         add(col, fields(
-                textField("loan_amount", "Credit amount requested", "5000", "$", null, null, false),
-                comboField("loan_intent", "Primary use"),
-                textField("interest_rate", "Expected interest rate", "Leave blank if unsure", null, "%", null, true)));
+                comboField("loan_intent", "Loan intent", "What you'll mostly use it for"),
+                textField("loan_amount", "Credit amount requested", "5000", "$", null,
+                        "The credit line you'd like", false),
+                spacer()));
 
         // Live ratios.
         col.add(Box.createVerticalStrut(8));
@@ -309,10 +308,10 @@ class FormPanel extends Components.Page {
         return box;
     }
 
-    private FieldBox comboField(String name, String title) {
+    private FieldBox comboField(String name, String title, String help) {
         JComboBox<String> combo = Components.combo(Config.CATEGORICAL_FEATURES.get(name));
         combos.put(name, combo);
-        FieldBox box = new FieldBox(title, combo, null, null, null, false);
+        FieldBox box = new FieldBox(title, combo, null, null, help, false);
         boxes.put(name, box);
         return box;
     }
