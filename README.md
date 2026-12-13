@@ -8,11 +8,23 @@ get an estimated credit limit and advice on raising it. Denied applicants are co
 the most similar approved applicant and get rule-based improvement recommendations.
 Everything runs in a polished Java Swing desktop app.
 
-## How to run
+## Use the app (nothing to install)
 
-You need **Java 11 or newer** (JDK). Check with `java -version`. There is nothing else to install.
+1. Open the repository's **Releases** page and download the zip for your computer:
+   `CreditFlow-windows.zip`, `CreditFlow-mac.zip` (Apple Silicon) or `CreditFlow-linux.zip`.
+2. Unzip it and open the app. Java is built in.
+   * **Windows:** open the `CreditFlow` folder and double-click `CreditFlow.exe`.
+     If SmartScreen appears, click **More info → Run anyway**.
+   * **macOS:** right-click `CreditFlow.app` → **Open** → **Open** (only needed the first
+     time, because the app is not signed by Apple).
+   * **Linux:** run `CreditFlow/bin/CreditFlow`.
+3. Click **Strong profile** or **Risky profile** to fill in an example, then
+   **Check my eligibility**.
 
-**1. Download the project**
+## Run from source (developers)
+
+You need a **JDK 11 or newer** (17 recommended, free from https://adoptium.net).
+Check with `java -version`. There is nothing else to install.
 
 ```bash
 git clone https://github.com/V01N05/CreditFlow.git
@@ -20,10 +32,7 @@ cd CreditFlow
 git checkout java-implementation
 ```
 
-Or, on GitHub, choose the `java-implementation` branch, click **Code → Download ZIP**, unzip it,
-and open a terminal in the unzipped folder.
-
-**2. Start the app** (run these from the project folder, the one that contains `run.sh`)
+Run these from the project folder (the one that contains `run.sh`):
 
 | | macOS / Linux | Windows |
 |---|---|---|
@@ -31,17 +40,30 @@ and open a terminal in the unzipped folder.
 | Run all tests | `./test.sh` | `test.bat` |
 | Retrain the model (~6 s) | `./run.sh --train` | `run.bat --train` |
 | Show model accuracy | `./run.sh --evaluate` | `run.bat --evaluate` |
+| Build shareable app in `dist/` | `./package.sh` | (use the GitHub workflow) |
 
-The first run compiles the code into `build/` automatically. A window opens. Click
-**Strong profile** or **Risky profile** to fill in an example, then **Check my eligibility**.
+The first run compiles the code into `build/` automatically.
 
-Without the scripts, from the project folder:
+Without the scripts:
 
 ```bash
 mkdir -p build/classes
 javac -d build/classes $(find code -name "*.java")
 java -cp build/classes creditflow.Main
 ```
+
+### Making the downloads
+
+`.github/workflows/package.yml` runs the tests and builds the Windows, macOS and Linux apps on
+GitHub's servers. To publish them on the Releases page, create a version tag:
+
+```bash
+git tag v1.0
+git push origin v1.0
+```
+
+You can also start the workflow by hand from the **Actions** tab (**Build downloads → Run
+workflow**). The zips then appear under that run's **Artifacts**.
 
 ## Project layout
 

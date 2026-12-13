@@ -134,12 +134,26 @@ public final class Config {
             return Paths.get(home).toAbsolutePath();
         }
         Path dir = Paths.get("").toAbsolutePath();
-        for (Path p = dir; p != null; p = p.getParent()) {
-            if (Files.isDirectory(p.resolve("data"))) {
+        Path found = findDataUpwards(dir);
+        if (found == null) {
+            // Started by double-click or from another folder: look next to the jar / classes.
+            try {
+                Path code = Paths.get(Config.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+                found = findDataUpwards(code.toAbsolutePath());
+            } catch (Exception ignored) {
+                // fall through
+            }
+        }
+        return found != null ? found : dir;
+    }
+
+    private static Path findDataUpwards(Path start) {
+        for (Path p = start; p != null; p = p.getParent()) {
+            if (Files.isRegularFile(p.resolve("data").resolve("Credit_Card_Only_2025.csv"))) {
                 return p;
             }
         }
-        return dir;
+        return null;
     }
 
     public static Path dataPath() {

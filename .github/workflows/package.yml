@@ -1,0 +1,47 @@
+name: Build downloads
+
+# Builds a self-contained CreditFlow app (Java included) for Windows, macOS and Linux.
+# Run it from the Actions tab, or push a tag like v1.0 to publish a GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Run tests
+        shell: bash
+        run: ./test.sh
+      - name: Package
+        shell: bash
+        run: ./package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CreditFlow-${{ runner.os }}
+          path: dist/CreditFlow-*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: downloads/*.zip

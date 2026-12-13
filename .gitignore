@@ -11,3 +11,6 @@ __pycache__/
 # OS / temp
 .DS_Store
 *.tmp
+
+# Packaged apps (shared through GitHub Releases, not committed)
+dist/
