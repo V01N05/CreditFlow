@@ -62,8 +62,8 @@ git tag v1.0
 git push origin v1.0
 ```
 
-You can also start the workflow by hand from the **Actions** tab (**Build downloads → Run
-workflow**). The zips then appear under that run's **Artifacts**.
+Once this workflow is on the `main` branch, you can also start it by hand from the **Actions**
+tab (**Build downloads → Run workflow**). The zips then appear under that run's **Artifacts**.
 
 ## Project layout
 
