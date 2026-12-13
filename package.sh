@@ -25,9 +25,17 @@ case "$(uname -s)" in
   *)      OS=windows ;;
 esac
 
+EXTRA=()
+if [ "$OS" = windows ]; then
+  # Second launcher that keeps a console window open, for troubleshooting.
+  printf 'win-console=true\n' > build/console-launcher.properties
+  EXTRA=(--add-launcher "CreditFlow-console=build/console-launcher.properties"
+         --java-options "-Dsun.java2d.d3d=false")
+fi
+
 jpackage --type app-image --name CreditFlow --app-version 1.0 \
   --input dist/CreditFlow --main-jar CreditFlow.jar --main-class creditflow.Main \
-  --add-modules java.desktop,java.logging --dest dist/app
+  --add-modules java.desktop,java.logging,java.prefs "${EXTRA[@]}" --dest dist/app
 
 if [ "$OS" = mac ]; then
   (cd dist/app && ditto -c -k --keepParent CreditFlow.app "../CreditFlow-$OS.zip")

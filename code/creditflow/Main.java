@@ -96,24 +96,63 @@ public final class Main {
         }
     }
 
-    static void launchGui(Path data, Path model) throws Exception {
+    static void launchGui(Path data, Path model) {
         System.setProperty("awt.useSystemAAFontSettings", "on");
         System.setProperty("apple.awt.application.name", "CreditFlow");
+        if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
+            // Direct3D drawing leaves Swing windows blank on some graphics drivers and
+            // virtual machines; the software pipeline works everywhere.
+            System.setProperty("sun.java2d.d3d", "false");
+            System.setProperty("sun.java2d.noddraw", "true");
+        }
+        // The packaged app has no console, so any error must be shown and logged.
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> reportFatal(error));
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception ignored) {
             // default look and feel is fine
         }
-        if (!Files.exists(model)) {
-            System.out.println("No saved model found - training once (SR-FR-0)...");
-            if (!train(data, model, Config.N_TREES)) {
-                return;
+        try {
+            if (!Files.exists(model)) {
+                System.out.println("No saved model found - training once (SR-FR-0)...");
+                if (!train(data, model, Config.N_TREES)) {
+                    throw new IllegalStateException("Training failed; see the console output.");
+                }
             }
+            if (!Files.exists(data)) {
+                throw new IllegalStateException("Dataset not found: " + data
+                        + "\nKeep the data and models folders next to the program.");
+            }
+            RandomForest forest = RandomForest.load(model);
+            ReferenceData reference = ReferenceData.fromCsv(data);
+            ApplicationController controller = new ApplicationController(forest,
+                    new CreditLimitGenerator(reference), new FeedbackGenerator(reference));
+            new ApplicationGUI(controller).launch();
+        } catch (Throwable error) {
+            reportFatal(error);
         }
-        RandomForest forest = RandomForest.load(model);
-        ReferenceData reference = ReferenceData.fromCsv(data);
-        ApplicationController controller = new ApplicationController(forest,
-                new CreditLimitGenerator(reference), new FeedbackGenerator(reference));
-        new ApplicationGUI(controller).launch();
+    }
+
+    /** Writes the error to CreditFlow-error.log in the user's home folder and shows it. */
+    static void reportFatal(Throwable error) {
+        error.printStackTrace();
+        Path log = Paths.get(System.getProperty("user.home"), "CreditFlow-error.log");
+        try {
+            java.io.StringWriter text = new java.io.StringWriter();
+            error.printStackTrace(new java.io.PrintWriter(text));
+            Files.writeString(log, "CreditFlow error\n"
+                    + "Java " + System.getProperty("java.version") + " on " + System.getProperty("os.name")
+                    + " " + System.getProperty("os.arch") + "\n"
+                    + "Working folder: " + Paths.get("").toAbsolutePath() + "\n"
+                    + "Project folder: " + Config.projectRoot() + "\n\n" + text);
+        } catch (Exception ignored) {
+            // best effort
+        }
+        if (!java.awt.GraphicsEnvironment.isHeadless()) {
+            javax.swing.JOptionPane.showMessageDialog(null,
+                    "CreditFlow could not start:\n" + error + "\n\nDetails were saved to:\n" + log,
+                    "CreditFlow", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+        System.exit(1);
     }
 }

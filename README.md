@@ -18,8 +18,14 @@ Everything runs in a polished Java Swing desktop app.
    * **macOS:** right-click `CreditFlow.app` → **Open** → **Open** (only needed the first
      time, because the app is not signed by Apple).
    * **Linux:** run `CreditFlow/bin/CreditFlow`.
+
+   Extract the zip first. Running the app from inside the zip does not work.
 3. Click **Strong profile** or **Risky profile** to fill in an example, then
    **Check my eligibility**.
+
+**If the app does not open (Windows):** double-click `CreditFlow-console.exe` in the same
+folder instead. It opens a console window that shows any error message. Errors are also saved
+to `CreditFlow-error.log` in your user folder (for example `C:\Users\<you>\`).
 
 ## Run from source (developers)
 
